@@ -9,7 +9,7 @@
 
 
 
-<meta name="claude:search" content="Destino Indomable es un RPG de acción en pixel art con vista cenital, jugable en el navegador con controles táctiles o teclado. Rocco Valente, un héroe de abrigo largo y copete imposible, lleva dentro un espíritu de combate que aparece detrás de él y lanza ráfagas de puñetazos. Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte (seis en total, cada uno con su técnica especial), que sube de nivel y despierta dos veces. También hay armas que evolucionan, pueblos que se reconstruyen, forja, pesca y cooperativo en línea.">
+<meta name="claude:search" content="Destino Indomable es un RPG de acción en pixel art con vista cenital, jugable en el navegador con controles táctiles o teclado. Rocco Valente, un héroe de abrigo largo y copete imposible, lleva dentro un espíritu de combate que aparece detrás de él y lanza ráfagas de puñetazos. Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte (seis en total, cada uno con su técnica especial), que sube de nivel y despierta dos veces. Rocco pelea con dos estilos que le enseñan dos maestros, el Aliento del Alba y la Órbita de Acero, cada uno con su árbol de formas. También hay pueblos con estilo propio que se reconstruyen, pesca y cooperativo en línea.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -67,7 +67,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bE{width:64px;height:64px;right:calc(190px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));background:#d59cff;font-size:13px}
 #bS{width:56px;height:56px;right:calc(196px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));background:#ffd84a;font-size:11px}
 #genF{background:linear-gradient(90deg,#9a6cff,#e8b8ff)}
-#poseF{background:linear-gradient(90deg,#d8962a,#ffe14a)}#poseB.full{box-shadow:0 0 0 1px #ffe14a,0 0 8px #ffe14a}
+#poseF{background:linear-gradient(90deg,#d8962a,#ffe14a)}#alF{background:linear-gradient(90deg,#ff8a4a,#fff6d8)}#alB.full{box-shadow:0 0 0 1px #fff1b8,0 0 8px #ffd27a}#poseB.full{box-shadow:0 0 0 1px #ffe14a,0 0 8px #ffe14a}
+#bX{width:46px;height:46px;right:calc(116px + env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom));background:#c8d0dc;font-size:10px}
 #bC{width:50px;height:50px;right:calc(266px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));background:#9fe8c8;font-size:10px}
 #bossbar .gbar{height:6px;margin:2px auto 0;width:70%}#bossGF{background:linear-gradient(#e6f8ff,#5aa8e8)}#bossGB.brk #bossGF{background:linear-gradient(#fff6b8,#ffb238)}
 #bS.pw{background:#ffb238;box-shadow:0 0 0 2px #fff6d8,0 0 12px #ffe14a}
@@ -101,7 +102,7 @@ h3{margin:12px 0 6px;font-size:17px;color:#fff6d8}
 .dot{display:inline-block;width:10px;height:10px;margin-right:4px;border:1px solid #000}
 /* tree */
 .treewrap{overflow:auto;border:2px solid #0c141a;background:#101a19;padding:10px;touch-action:pan-x pan-y;max-height:58vh}
-.tree{position:relative;width:772px;height:456px}
+.tree{position:relative;width:640px;height:240px}
 .tree svg{position:absolute;inset:0}
 .node{position:absolute;width:132px;height:50px;overflow:hidden;padding-left:32px!important;background:#1c2626;border:2px solid #55606066;padding:3px 5px;font-size:12px;line-height:1.15;cursor:pointer;color:#8f9a96;text-align:left}
 .node img{position:absolute;left:3px;top:9px;width:28px;height:28px;image-rendering:pixelated}
@@ -151,6 +152,7 @@ body.scene #hud,body.scene #touch{opacity:0;pointer-events:none;transition:opaci
     <div class="bar wxp"><i id="wxpF"></i></div>
     <div class="bar wxp hidden" id="genB"><i id="genF"></i></div>
     <div class="bar wxp hidden" id="poseB"><i id="poseF"></i></div>
+    <div class="bar wxp hidden" id="alB"><i id="alF"></i></div>
     <div id="mHud"></div>
     <div id="coopHud" class="hidden"></div>
   </div>
@@ -170,6 +172,7 @@ body.scene #hud,body.scene #touch{opacity:0;pointer-events:none;transition:opaci
   <button class="tb hidden" id="bE">Ráfaga</button>
   <button class="tb hidden" id="bS">Técnica</button>
   <button class="tb hidden" id="bC">Cambiar</button>
+  <button class="tb hidden" id="bX">Estilo</button>
 </div>
 <div id="menu" class="panel hidden">
   <div class="mhead"><nav id="tabs"></nav><button id="mClose">Cerrar</button></div>
@@ -215,55 +218,62 @@ const STN = { atq: 'Ataque', f: 'Fuego', h: 'Hielo', r: 'Rayo', v: 'Viento', l: 
 const TIERN = ['Básica', 'Forjada', 'Elemental', 'Maestra', 'Legendaria'];
 const TCAP = [40, 70, 110, 160, 255], TMAXL = [10, 15, 20, 25, 30], TGROW = [1, 1, 2, 2, 3];
 
+// ================= estilos de lucha (reemplazan a las armas) =================
+// Rocco no usa armas: pelea con dos estilos que le enseñan los maestros de Alba. Cada estilo tiene su
+// propio árbol de 13 formas en cuatro ramas, sube de nivel al golpear, reparte puntos en velocidad, ataque,
+// rango y crítico, y suma elementos fundiendo materiales. Los números se pueden cambiar en datos/estadisticas.xlsx, hoja Estilos.
 const WTYPES = {
-  espada: { n: 'Espada', mul: 1, cd: .3, reach: 21, arc: 2.0, kb: 70, d: 'Rápida y equilibrada. Corte en arco frente a ti.' },
-  estoque: { n: 'Estoque', mul: .9, cd: .22, reach: 30, arc: .4, kb: 50, line: true, d: 'Estocadas muy rápidas en línea recta. Ideal para golpear sin parar.' },
-  mandoble: { n: 'Mandoble', mul: 1.75, cd: .72, reach: 27, arc: 2.8, kb: 170, slow: .45, rad: 22, th: 5, d: 'Espada enorme de dos manos. Lenta, pero barre todo lo que tiene enfrente.' },
-  daga: { n: 'Daga', mul: .68, cd: .17, reach: 16, arc: 1.8, kb: 25, crit: .22, slow: .9, rad: 12, th: 2, d: 'Cuchillo veloz con muchos golpes críticos. Casi no frena tus pasos.' },
-  hacha: { n: 'Hacha', mul: 1.55, cd: .62, reach: 23, arc: 3.6, kb: 150, slow: .45, rad: 18, th: 4, d: 'Lenta pero brutal. Barrido muy amplio que empuja lejos.' },
-  hachadoble: { n: 'Hacha doble', mul: 1.35, cd: .58, reach: 22, arc: 6.28, kb: 110, slow: .5, rad: 19, th: 4, d: 'Giras sobre ti mismo y golpeas a todos los que te rodean.' },
-  lanza: { n: 'Lanza', mul: 1.15, cd: .44, reach: 38, arc: .55, kb: 90, line: true, d: 'Estocada de largo alcance que atraviesa a varios enemigos.' },
-  alabarda: { n: 'Alabarda', mul: 1.35, cd: .56, reach: 34, arc: 1.5, kb: 120, slow: .55, rad: 28, th: 3, d: 'Asta larga con hoja de hacha: barre de lejos frente a ti.' },
-  martillo: { n: 'Martillo', mul: 1.9, cd: .82, reach: 21, arc: 2.4, kb: 200, slow: .4, rad: 18, th: 5, stun: true, d: 'Golpe aplastante que aturde y empuja muy lejos. El más lento de todos.' },
-  guadana: { n: 'Guadaña', mul: 1.2, cd: .5, reach: 28, arc: 4.2, kb: 60, slow: .6, rad: 24, th: 2, leech: .04, d: 'Siega en un arco enorme y cada golpe te devuelve un poco de vida.' },
-  arco: { n: 'Arco', mul: .95, cd: .5, reach: 0, arc: 0, kb: 30, proj: true, arrow: true, ps: 290, pl: .7, d: 'Dispara flechas rápidas y lejanas. Desde las formas maestras atraviesan enemigos.' },
-  ballesta: { n: 'Ballesta', mul: 1.6, cd: .9, reach: 0, arc: 0, kb: 90, proj: true, arrow: true, ps: 360, pl: .65, pierce: true, slow: .5, d: 'Virotes lentos de cargar pero muy fuertes, que atraviesan a varios enemigos.' },
-  baculo: { n: 'Báculo', mul: .9, cd: .4, reach: 0, arc: 0, kb: 40, proj: true, d: 'Lanza orbes mágicos a distancia. Ideal para no recibir golpes.' },
+  aliento: { n: 'Aliento del Alba', mul: 1, cd: .3, reach: 20, arc: 1.9, kb: 60, rad: 14, th: 3, al: 1, alGolpe: 5, alRitmo: 10, alQuieto: 9, alCarga: 35,
+    d: 'Puñetazos y patadas veloces. Respirar llena la barra de Aliento: mientras más llena, más fuerte pegas, más rápido corres y menos daño recibes. Mantén Atacar para el Puño del Alba.' },
+  orbita: { n: 'Órbita de Acero', mul: .85, cd: .5, reach: 0, arc: 0, kb: 70, crit: .1, proj: true, ball: true, alcance: 96, vel: .3, giro: .9,
+    d: 'Lanzas una esfera de acero que atraviesa a todos los enemigos y vuelve a tu mano, golpeando otra vez al regresar. Mantén Atacar para que gire en el extremo y muela todo lo que toca.' },
 };
-// plantilla de árbol: 14 nodos por tipo de arma
-const TPL = [
-  { t: 0, p: [], req: {}, g: {} },
-  { t: 1, p: [0], req: { lvl: 4, atq: 14 }, g: { atq: 5 } },
-  { t: 1, p: [0], req: { lvl: 4, f: 9 }, g: { atq: 3, f: 5 } },
-  { t: 1, p: [0], req: { lvl: 4, h: 9 }, g: { atq: 3, h: 5 } },
-  { t: 2, p: [1], req: { lvl: 7, atq: 24, r: 15 }, g: { atq: 6, r: 8 } },
-  { t: 2, p: [1], req: { lvl: 7, atq: 24, v: 15 }, g: { atq: 6, v: 8 } },
-  { t: 2, p: [2], req: { lvl: 7, f: 28 }, g: { atq: 6, f: 10 } },
-  { t: 2, p: [2], req: { lvl: 7, f: 18, l: 12 }, g: { atq: 5, f: 5, l: 6 } },
-  { t: 2, p: [3], req: { lvl: 7, h: 28 }, g: { atq: 6, h: 10 } },
-  { t: 2, p: [3], req: { lvl: 7, h: 18, v: 12 }, g: { atq: 5, h: 5, v: 6 } },
-  { t: 3, p: [4, 5], req: { lvl: 10, atq: 40, r: 35, v: 25 }, g: { atq: 12, r: 10, v: 10 } },
-  { t: 3, p: [6, 7], req: { lvl: 10, atq: 40, f: 45, l: 25 }, g: { atq: 12, f: 10, l: 10 } },
-  { t: 3, p: [8, 9], req: { lvl: 10, atq: 40, h: 45, v: 25 }, g: { atq: 12, h: 10, v: 10 } },
-  { t: 4, p: [10, 11, 12], req: { lvl: 14, atq: 70, f: 30, h: 30, r: 30, v: 30, l: 30 }, g: { atq: 25, f: 15, h: 15, r: 15, v: 15, l: 15 } },
-];
-const TPOS = [[0, 3.5], [1, .5], [1, 3.5], [1, 6.5], [2, 0], [2, 1], [2, 3], [2, 4], [2, 6], [2, 7], [3, .5], [3, 3.5], [3, 6.5], [4, 3.5]];
-const WNAMES = {
-  espada: ['Espada de Rama', 'Espada de Hierro', 'Hoja Brasa', 'Hoja Escarcha', 'Filo Trueno', 'Filo Céfiro', 'Hoja Volcán', 'Hoja Aurora', 'Hoja Glaciar', 'Hoja Cierzo', 'Espada Tempestad', 'Espada Solar', 'Espada Ventisca', 'Espada del Alba'],
-  hacha: ['Hacha de Leñador', 'Hacha de Acero', 'Hacha Ígnea', 'Hacha Gélida', 'Hacha Rugido', 'Hacha Torbellino', 'Hacha Magma', 'Hacha Fénix', 'Hacha Témpano', 'Hacha Avalancha', 'Gran Hacha Tronante', 'Hacha Sol Naciente', 'Hacha Invierno Eterno', 'Hacha de los Titanes'],
-  lanza: ['Lanza de Caña', 'Lanza de Bronce', 'Lanza Fogata', 'Lanza Rocío Helado', 'Lanza Relámpago', 'Lanza Vendaval', 'Lanza Llamarada', 'Lanza Amanecer', 'Lanza Cristal', 'Lanza Nevisca', 'Pica de la Tormenta', 'Pica del Mediodía', 'Pica Boreal', 'Lanza Estelar'],
-  daga: ['Daga de Hueso', 'Daga de Acero', 'Daga Ascua', 'Daga Escarcha', 'Daga Chispa', 'Daga Silbo', 'Daga Fogón', 'Daga Lucero', 'Daga Carámbano', 'Daga Ventisca', 'Colmillo de Tormenta', 'Colmillo del Sol', 'Colmillo Boreal', 'Daga del Eclipse'],
-  estoque: ['Estoque de Práctica', 'Estoque Templado', 'Estoque Brasa', 'Estoque Rocío', 'Estoque Centella', 'Estoque Céfiro', 'Estoque Hoguera', 'Estoque Aurora', 'Estoque Cristal', 'Estoque Brisa Helada', 'Florete Tempestad', 'Florete Radiante', 'Florete Boreal', 'Estoque del Duelista'],
-  mandoble: ['Mandoble Oxidado', 'Mandoble de Acero', 'Mandoble Brasero', 'Mandoble Escarcha', 'Mandoble Tronador', 'Mandoble Vendaval', 'Mandoble Volcánico', 'Mandoble Amanecer', 'Mandoble Glaciar', 'Mandoble Cellisca', 'Gran Hoja Tormenta', 'Gran Hoja Solar', 'Gran Hoja Boreal', 'Mandoble del Coloso'],
-  hachadoble: ['Hacha Doble Tosca', 'Hacha Doble de Hierro', 'Bipenne Ígnea', 'Bipenne Gélida', 'Bipenne Trueno', 'Bipenne Remolino', 'Bipenne Magma', 'Bipenne Fénix', 'Bipenne Témpano', 'Bipenne Ventisca', 'Gran Bipenne Tronante', 'Gran Bipenne Solar', 'Gran Bipenne Boreal', 'Bipenne del Ciclón'],
-  alabarda: ['Alabarda de Milicia', 'Alabarda de Acero', 'Alabarda Brasa', 'Alabarda Escarcha', 'Alabarda Relámpago', 'Alabarda Céfiro', 'Alabarda Llamarada', 'Alabarda del Alba', 'Alabarda Cristal', 'Alabarda Nevisca', 'Partesana Tormenta', 'Partesana Solar', 'Partesana Boreal', 'Alabarda del Guardián'],
-  martillo: ['Mazo de Madera', 'Martillo de Hierro', 'Martillo Fragua', 'Martillo Escarcha', 'Martillo Trueno', 'Martillo Huracán', 'Martillo Magma', 'Martillo Lumbre', 'Martillo Glaciar', 'Martillo Alud', 'Gran Mazo Tronante', 'Gran Mazo Solar', 'Gran Mazo Boreal', 'Martillo de la Primera Forja'],
-  guadana: ['Hoz de Campo', 'Guadaña de Acero', 'Guadaña Brasa', 'Guadaña Escarcha', 'Guadaña Centella', 'Guadaña Céfiro', 'Guadaña Ceniza', 'Guadaña Crepúsculo', 'Guadaña Cristal', 'Guadaña Nevisca', 'Segadora de Tormentas', 'Segadora del Ocaso', 'Segadora Boreal', 'Guadaña de la Última Luz'],
-  arco: ['Arco de Rama', 'Arco de Tejo', 'Arco Ascua', 'Arco Escarcha', 'Arco Centella', 'Arco Céfiro', 'Arco Llamarada', 'Arco Aurora', 'Arco Glaciar', 'Arco Ventisca', 'Gran Arco Tempestad', 'Gran Arco Solar', 'Gran Arco Boreal', 'Arco del Horizonte'],
-  ballesta: ['Ballesta de Caza', 'Ballesta de Hierro', 'Ballesta Ígnea', 'Ballesta Gélida', 'Ballesta Trueno', 'Ballesta Ráfaga', 'Ballesta Volcán', 'Ballesta Lumbre', 'Ballesta Témpano', 'Ballesta Cierzo', 'Arbalesta Tormenta', 'Arbalesta Solar', 'Arbalesta Boreal', 'Ballesta del Juicio'],
-  baculo: ['Vara de Aprendiz', 'Báculo de Roble', 'Báculo Brasero', 'Báculo Niebla Fría', 'Báculo Centella', 'Báculo Brisa', 'Báculo Infierno', 'Báculo Candela', 'Báculo Escarcha Viva', 'Báculo Remolino', 'Cetro del Rayo Errante', 'Cetro del Sol', 'Cetro Boreal', 'Cetro del Firmamento'],
+// árbol de cada estilo: una forma inicial y tres pisos que se abren de a cuatro, uno por atributo
+// (velocidad, ataque, rango, crítico): 4 formas, luego 16 combinaciones y 64 formas finales.
+// El primer atributo que eliges pesa más que el segundo, y este más que el tercero. Cada camino termina
+// en su propia forma final: las ramas nunca se juntan. Para evolucionar se pide nivel y los atributos del camino;
+// los elementos (fuego, hielo, rayo, viento, luz) siguen siendo atributos que dan efectos, pero no piden nada.
+const RAMAS = ['vel', 'atq', 'ran', 'cri'], RPESO = [1.2, .9, .6];
+const RREQ = [[10], [20, 12], [35, 22, 14]], RLVL = [5, 8, 10], RGAN = [4, 6, 8], RGAT = [2, 3, 4];
+const pathIdx = p => p.length === 0 ? 0 : p.length === 1 ? 1 + p[0] : p.length === 2 ? 5 + p[0] * 4 + p[1] : 21 + p[0] * 16 + p[1] * 4 + p[2];
+const TPL = [{ t: 0, p: [], req: {}, g: {}, path: [] }];
+for (let t = 1; t <= 3; t++) for (let n = 0; n < Math.pow(4, t); n++) {
+  const path = []; for (let j = t - 1, q = n; j >= 0; j--) { path[j] = q % 4; q = q / 4 | 0; }
+  const req = { lvl: RLVL[t - 1] }; path.forEach((b, j) => { const k = RAMAS[b]; req[k] = (req[k] || 0) + RREQ[t - 1][j]; });
+  if (req.atq) req.atq += 4 * t; // el ataque también sube solo con el nivel
+  const k = RAMAS[path[t - 1]], g = k === 'atq' ? { atq: RGAN[t - 1] + RGAT[t - 1] } : { [k]: RGAN[t - 1], atq: RGAT[t - 1] };
+  TPL[pathIdx(path)] = { t, p: [pathIdx(path.slice(0, -1))], req, g, path };
+}
+const TPOS = TPL.map(n => [n.t, n.path.length ? n.path[n.path.length - 1] : 1.5]);
+// nombres de las 85 formas de cada estilo: 4 por atributo, 16 combinaciones de dos y 64 finales,
+// que juntan la combinación con un título según el primer y el tercer atributo (vel, atq, ran, cri)
+const NOMBRES_EST = {
+  aliento: {
+    n0: 'Aliento Novato', n1: ['Paso Ligero', 'Puño Firme', 'Onda Corta', 'Golpe Preciso'],
+    n2: ['Ráfaga de Puños', 'Puño Torbellino', 'Estela Danzante', 'Aguijón Veloz',
+      'Martillo Veloz', 'Puño de Roca', 'Puño Sísmico', 'Puño Quebrador',
+      'Onda Fugaz', 'Onda de Choque', 'Onda Expansiva', 'Onda Certera',
+      'Corte Relámpago', 'Golpe Rompehuesos', 'Disparo de Aliento', 'Golpe Certero'],
+    t3: [['del Viento Eterno', 'del Huracán', 'del Horizonte Fugaz', 'del Instante'],
+      ['del Trueno', 'del Mediodía', 'del Terremoto', 'del Titán'],
+      ['de la Marea', 'del Volcán', 'del Horizonte', 'del Halcón'],
+      ['del Rayo Oculto', 'del Verdugo', 'de la Estrella Fugaz', 'del Instante Único']],
+  },
+  orbita: {
+    n0: 'Bola de Hierro', n1: ['Esfera Veloz', 'Esfera Pesada', 'Esfera Lejana', 'Esfera Afilada'],
+    n2: ['Esfera Zumbante', 'Bala de Acero', 'Cometa Giratorio', 'Esfera Aguja',
+      'Mazo Rodante', 'Esfera de Plomo', 'Bola Demoledora', 'Esfera Rompecorazas',
+      'Órbita Fugaz', 'Órbita de Asedio', 'Esfera Errante', 'Órbita Vigía',
+      'Esfera de Filo', 'Esfera Cortante', 'Órbita Francotiradora', 'Esfera Letal'],
+    t3: [['del Zumbido Eterno', 'del Ciclón', 'de la Estela Larga', 'del Parpadeo'],
+      ['del Alud', 'del Coloso', 'del Meteoro', 'del Yunque'],
+      ['del Cometa', 'del Asteroide', 'del Horizonte Lejano', 'del Ojo de Águila'],
+      ['del Destello', 'del Verdugo', 'de la Luna Fría', 'del Golpe Fatal']],
+  },
 };
-const WSTART = { espada: { atq: 6 }, hacha: { atq: 8 }, lanza: { atq: 6 }, baculo: { atq: 4, l: 2 }, daga: { atq: 4 }, estoque: { atq: 5 }, mandoble: { atq: 9 }, hachadoble: { atq: 7 }, alabarda: { atq: 7 }, martillo: { atq: 9 }, guadana: { atq: 6, l: 1 }, arco: { atq: 5 }, ballesta: { atq: 7 } };
+const WNAMES = {};
+for (const t in NOMBRES_EST) { const D = NOMBRES_EST[t]; WNAMES[t] = TPL.map(n => { const p = n.path; return !p.length ? D.n0 : p.length === 1 ? D.n1[p[0]] : p.length === 2 ? D.n2[p[0] * 4 + p[1]] : D.n2[p[0] * 4 + p[1]] + ' ' + D.t3[p[0]][p[2]]; }); }
+const WSTART = { aliento: { atq: 6, vel: 0, ran: 0, cri: 0 }, orbita: { atq: 6, vel: 0, ran: 0, cri: 0 } };
 const WEAP = {};
 for (const t in WTYPES) {
   TPL.forEach((n, i) => { WEAP[t + i] = { id: t + i, type: t, i, tier: n.t, name: WNAMES[t][i], parents: n.p.map(p => t + p), children: [], req: n.req, gain: n.g }; });
@@ -292,12 +302,12 @@ const ITEMS = {
   plano_fuente: { n: 'Plano de fuente', d: 'Permite construir una Fuente del Alba en un pueblo.', price: 0 },
   plano_huerto: { n: 'Plano de huerto', d: 'Permite construir un Huerto en un pueblo.', price: 0 },
   plano_torre: { n: 'Plano de torre', d: 'Permite construir una Torre del vigía en un pueblo.', price: 0 },
-  plano_taller: { n: 'Plano de taller', d: 'Permite construir un Taller de forja en un pueblo.', price: 0 },
+  plano_taller: { n: 'Plano de taller', d: 'Permite construir un Taller de entrenamiento en un pueblo.', price: 0 },
 };
 const PLANOS = ['plano_fuente', 'plano_huerto', 'plano_torre', 'plano_taller'];
 const SHOP = ['pocion', 'elixir', 'polvo', 'afilar', 'ascua', 'escarcha', 'chispa', 'pluma', 'destello', 'colmillo', 'madera', 'piedra'];
 // [arma, precio, desde qué pueblo se vende (0 = Alba)]
-const SHOPW = [['espada0', 300, 0], ['daga0', 240, 0], ['hacha0', 450, 0], ['lanza0', 520, 0], ['arco0', 460, 0], ['baculo0', 650, 0], ['estoque0', 400, 1], ['alabarda0', 580, 1], ['mandoble0', 620, 2], ['martillo0', 640, 2], ['hachadoble0', 600, 3], ['ballesta0', 720, 3], ['guadana0', 700, 4]];
+const SHOPW = [];
 const MAXW = 12;
 function matDesc(m) { return Object.entries(m).map(([k, v]) => '+' + v + ' ' + STN[k]).join(', '); }
 function matCol(m) { const k = Object.keys(m); return k.length > 1 ? '#e8a0ff' : k[0] === 'atq' ? '#c8ccd2' : ELC[k[0]]; }
@@ -723,7 +733,7 @@ function hum(x, y, dir, fr, pal, fl, opt) {
   if (pal.cape && dir === 3) { R(ox + 1, oy + 6, 6, 7, c('cape')); R(ox + 1, oy + 12, 1, 1, c('cape')); R(ox + 6, oy + 12, 1, 1, c('cape')); R(ox + 2, oy + 6, 4, 1, c('acc')); }
   if (pal.spike) { R(ox + 2, oy - 2, 1, 1, h); R(ox + 5, oy - 2, 1, 1, h); R(ox + 3, oy - 3, 1, 2, h); }
   if (pal.hat) { R(ox, oy - 2, 8, 2, c('hat')); R(ox + 2, oy - 4, 4, 2, c('hat')); }
-  if (pal.bun) { R(ox + 3, oy - 3, 3, 2, h); }
+  if (pal.bun) { R(ox + 3, oy - 3, 3, 2, h); } humExtra(ox, oy, dir, pal, c);
   if (pal.visor && dir !== 3) R(ox + 1, oy + 3, 6, 1, pal.visor);
 }
 // ======= héroe: Rocco Valente (abrigo largo de cuello alto, copete enorme y cadena dorada) =======
@@ -967,7 +977,7 @@ const MAXDUR = [70, 95, 125, 160, 220];
 const wMaxDur = w => MAXDUR[node(w).tier];
 function newWeapon(id) { const n = WEAP[id]; return { id, lvl: 1, xp: 0, pm: 0, dur: MAXDUR[n.tier], s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0 }, WSTART[n.type]) }; }
 function newSave() {
-  return { v: 1, x: CX * 16 + 8, y: (CY + 2) * 16 + 8, lvl: 1, xp: 0, hp: 60, gold: 20, weapons: [newWeapon('espada0')], eq: 0, inv: { pocion: 2, polvo: 1 }, dun: {}, relics: {}, spawn: 0, final: false, bosses: {}, chests: {}, seen: { espada0: 1 }, explored: '', time: 0, kills: 0, intro: false, dalia: false, ended: false, minions: [], mq: -1, mseen: {}, gear: { armor: null, ring: null, amulet: null }, gearInv: [], builds: {}, harv: {} };
+  return { v: 1, x: CX * 16 + 8, y: (CY + 2) * 16 + 8, lvl: 1, xp: 0, hp: 60, gold: 20, weapons: [newWeapon('aliento0')], eq: 0, inv: { pocion: 2, polvo: 1 }, dun: {}, relics: {}, spawn: 0, final: false, bosses: {}, chests: {}, seen: { aliento0: 1 }, styl: {}, explored: '', time: 0, kills: 0, intro: false, dalia: false, ended: false, minions: [], mq: -1, mseen: {}, gear: { armor: null, ring: null, amulet: null }, gearInv: [], builds: {}, harv: {} };
 }
 // ======= armas =======
 const wNeed = w => Math.floor(28 * Math.pow(w.lvl, 1.55) * (1 + .4 * node(w).tier));
@@ -998,7 +1008,7 @@ function evolve(w, cid) {
 }
 function applyMat(w, id) {
   const it = ITEMS[id]; if (!it || !it.mat || !S.inv[id] || w.pm < 1) return;
-  const cap = TCAP[node(w).tier]; if (!Object.keys(it.mat).some(k => w.s[k] < cap)) { toast('Ese atributo ya llegó al máximo de esta arma'); return; }
+  const cap = TCAP[node(w).tier]; if (!Object.keys(it.mat).some(k => w.s[k] < cap)) { toast('Ese atributo ya llegó al máximo de este estilo'); return; }
   for (const k in it.mat) w.s[k] = Math.min(cap, w.s[k] + it.mat[k]);
   w.pm--; S.inv[id]--; if (S.inv[id] <= 0) delete S.inv[id]; sfx('mat');
   if (evoReady(w).length) toast('¡' + node(w).name + ' cumple los requisitos para evolucionar!', 'evo');
@@ -1331,7 +1341,7 @@ function updPlayer(dt) {
   let vx = 0, vy = 0;
   if (P.roll > 0) { P.roll -= dt; vx = P.rvx; vy = P.rvy; if (rnd() < .5) parts.push({ x: P.x, y: P.y, vx: 0, vy: -8, life: .3, max: .3, col: '#e6dcc0', sz: 1, g: 0 }); }
   else {
-    const slow = (P.swing ? (WTYPES[P.swing.type].slow || .7) : 1) * (P.blk ? .45 : P.chg > .28 ? .6 : 1) * (P.bar > 0 ? .4 : 1);
+    const slow = (P.swing ? (WTYPES[P.swing.type].slow || .7) : 1) * (P.blk ? .45 : P.chg > .28 ? .6 : 1) * (P.bar > 0 ? .4 : 1) * alSpd();
     const gs = 1 + gearStat('spd') / 100; vx = mx * 74 * slow * gs; vy = my * 74 * slow * gs;
     if (len > .15 && !P.swing && !P.blk) { P.ang = Math.atan2(my, mx); setDir(); }
   }
@@ -1449,7 +1459,7 @@ function talk(n) {
     if (ti === 0 && giveMin('eco', true)) pages.push({ n: nm, t: 'Tu espíritu todavía dormía. Dame la mano... ahí está: Eco Pálido. Mantén Ráfaga para que golpee por ti y toca Técnica para su empujón. Míralo en Menú, Espíritus.' });
     dialog(pages); return;
   }
-  if (n.role === 'shop') { dialog([{ n: nm, t: ti === 0 ? '¡Bienvenido! Pociones, materiales y armas nuevas para empezar otra rama del árbol. ¿Qué te llevas?' : 'Llegaste hasta ' + TOWNS[ti].n + '. Tengo lo mismo que en Alba, aunque el camino encareció el viaje. ¿Qué te llevas?', o: [['Ver la tienda', () => openMenu('tienda')], ['Ahora no', null]] }]); return; }
+  if (n.role === 'shop') { dialog([{ n: nm, t: ti === 0 ? '¡Bienvenido! Pociones, té de jengibre y materiales para mejorar tus estilos. ¿Qué te llevas?' : 'Llegaste hasta ' + TOWNS[ti].n + '. Tengo lo mismo que en Alba, aunque el camino encareció el viaje. ¿Qué te llevas?', o: [['Ver la tienda', () => openMenu('tienda')], ['Ahora no', null]] }]); return; }
   if (n.role === 'smith') {
     const w = W(), cost = Math.round((15 * (node(w).tier + 1) + Math.round((wMaxDur(w) - w.dur) * .6)) * repairDisc(ti));
     if (w.dur < wMaxDur(w)) { dialog([{ n: nm, t: 'Tu ' + node(w).name + ' está gastada (' + w.dur + ' de ' + wMaxDur(w) + '). Te la dejo como nueva por ' + cost + ' de oro.', o: [['Reparar por ' + cost, () => { if (S.gold < cost) { toast('No te alcanza el oro'); return; } S.gold -= cost; repairW(w); }], ['Ahora no', null]] }]); return; }
@@ -1460,7 +1470,7 @@ function talk(n) {
     pages.push({ n: nm, t: 'Cuando cumple el nivel y los atributos que pide, evoluciona a una forma nueva y conserva todo lo ganado.', o: [['Ver el árbol', () => openMenu('arbol')], ['Mis armas', () => openMenu('armas')], ['Gracias', null]] });
     dialog(pages); return;
   }
-  const lines = n.id === 'pipo' ? ['¿Sabías que las babosas odian el fuego? ¡Se derriten!', 'Dicen que en las ruinas los esqueletos le temen a la luz.', 'Si ruedas en el momento justo, ¡no te pegan!'] : ['Mi abuela dice que el hielo frena hasta a los gólems.', 'Tobin vende lanzas y báculos. Cada arma tiene su propio árbol.', 'La fogata del centro te cura y guarda tu viaje.'];
+  const lines = n.id === 'pipo' ? ['¿Sabías que las babosas odian el fuego? ¡Se derriten!', 'Dicen que en las ruinas los esqueletos le temen a la luz.', 'Si ruedas en el momento justo, ¡no te pegan!'] : ['Mi abuela dice que el hielo frena hasta a los gólems.', 'Valka lanzó su bola por encima del molino y la atrapó de vuelta sin mirar.', 'La fogata del centro te cura y guarda tu viaje.'];
   dialog([{ n: nm, t: pick(lines) }]);
 }
 function altarTalk() {
@@ -1481,10 +1491,10 @@ const STORY = {
     'Nivaria era la guardiana más antigua. Umbra la encadenó en su palacio de hielo, y su frío ahora congela las cumbres.',
   ],
   hint: ['El Rey Gelatino odia el fuego.', 'Raízmadre no se mueve, pero llena la sala de espinas. El fuego la quema.', 'El coloso embiste con fuerza; el rayo atraviesa su armadura.', 'La sierpe escupe fuego; el hielo la debilita.', 'La dragona respira escarcha; el fuego es tu mejor aliado.'],
-  relic: ['Esta brasa sigue tibia después de tantos siglos. Tal vez la Llama no se ha perdido del todo.', 'Huele a bosque después de la lluvia. Dalia diría que de aquí salió el mango de su primer martillo.', 'Pesa más de lo que parece. Caelmor no olvidó su juramento.', 'El martillo vibra cuando lo acerco a mi arma, como si la reconociera.', 'La lágrima no se derrite en mis manos. Nivaria aún recuerda quién era.'],
+  relic: ['Esta brasa sigue tibia después de tantos siglos. Tal vez la Llama no se ha perdido del todo.', 'Huele a bosque después de la lluvia. Dalia diría que de aquí salió el mango de su primer martillo.', 'Pesa más de lo que parece. Caelmor no olvidó su juramento.', 'El martillo vibra cuando lo acerco a mis puños, como si los reconociera.', 'La lágrima no se derrite en mis manos. Nivaria aún recuerda quién era.'],
   freed: ['Gracias... Umbra me llenó de sombra. Toma el fragmento que guardaba y sigue al bosque.', 'Mis raíces vuelven a respirar. El camino a Caelmor ya no tiene sello.', 'Recuerdo mi juramento. Lleva el fragmento a la Llama, joven forjador.', 'La fragua vuelve a dormir tranquila. Sube a las cumbres; Nivaria te necesita.', 'Por fin libre... El santuario está al oeste. Umbra te esperará allí, Rocco. Ten cuidado.'],
   altar: [['Altar del Alba', 'Colocas los cinco Fragmentos en el brasero y las cinco reliquias a su alrededor.'], ['Altar del Alba', 'La Brasa Dormida se enciende, la Semilla brota, la Corona brilla, el Martillo golpea solo y la Lágrima se convierte en lluvia tibia.'], ['Umbra', 'Pequeño forjador... ¿crees que una chispa basta contra la noche eterna? Ven, que yo mismo apago tu llama.']],
-  final: [['Umbra', 'No... la luz... otra vez...'], ['Llama del Alba', 'La Llama del Alba vuelve a arder, más alta que nunca. Su luz llega a los cinco pueblos.'], ['Anciana Merel', 'Lo lograste, Rocco. Los guardianes descansan y los caminos están abiertos para siempre.'], ['Rocco', 'Todavía quedan armas por forjar en el árbol. Creo que seguiré un rato más.']],
+  final: [['Umbra', 'No... la luz... otra vez...'], ['Llama del Alba', 'La Llama del Alba vuelve a arder, más alta que nunca. Su luz llega a los cinco pueblos.'], ['Anciana Merel', 'Lo lograste, Rocco. Los guardianes descansan y los caminos están abiertos para siempre.'], ['Rocco', 'Todavía quedan formas de estilo por aprender. Creo que seguiré un rato más.']],
 };
 // ======= mazmorras =======
 let DUN = null;
@@ -1640,8 +1650,9 @@ function drawObj(o, tx, ty) {
     if (rnd() < .2) parts.push({ x: X + 6 + rnd() * 4, y: Y + 4, vx: (rnd() - .5) * 8, vy: -24, life: .6, max: .6, col: '#ffb238', sz: 1, g: 0 });
     return;
   }
+  if (o === 13) { const s = stallSpr(TOWNMAP[idx(tx, ty)] - 1); ctx.drawImage(s.c, X + s.dx, Y + s.dy); return; }
   if (o === 11) { const c = CHESTMAP[idx(tx, ty)]; const s = OSPR[11][c && chestOpen(c) ? 1 : 0]; ctx.drawImage(s.c, X + s.dx, Y + s.dy); if (c && !chestOpen(c) && (T * 3 | 0) % 4 === 0) R(X + 3 + (T * 7 % 9), Y + 3, 1, 1, '#fff'); return; }
-  if (o === 8) { const h = HOUSES.find(h => h[0] === tx && h[1] === ty); const built = !S || !h || h[4] === 0 || (h[4] === 1 && h[3] === 0) || S.bosses[BOSSES[h[3]].id]; const s = built ? OSPR[8][h ? h[2] : 0] : RUBBLE; ctx.drawImage(s.c, X + s.dx, Y + s.dy); if (h === HOME && built) drawHomeDeco(X, Y); if (built && NIGHT > .2) { ctx.globalAlpha = NIGHT; R(X + 9, Y - 6, 6, 4, '#ffd27a'); R(X + 34, Y - 6, 6, 4, '#ffd27a'); ctx.globalAlpha = 1; LIGHTS.push([X + 24, Y - 4, 40]); } return; }
+  if (o === 8) { const h = HOUSES.find(h => h[0] === tx && h[1] === ty); const built = !S || !h || h[4] === 0 || (h[4] === 1 && h[3] === 0) || S.bosses[BOSSES[h[3]].id]; const s = built ? (h ? houseSpr(h) : OSPR[8][0]) : RUBBLE; ctx.drawImage(s.c, X + s.dx, Y + s.dy); if (h === HOME && built) drawHomeDeco(X, Y); if (built && NIGHT > .2) { ctx.globalAlpha = NIGHT; R(X + 9, Y - 6, 6, 4, '#ffd27a'); R(X + 34, Y - 6, 6, 4, '#ffd27a'); ctx.globalAlpha = 1; LIGHTS.push([X + 24, Y - 4, 40]); } return; }
   if (o === 23) { const g = GATES.find(g => g.tiles.includes(idx(tx, ty))); const k = Math.sin(T * 3 + tx + ty) * .5 + .5; ctx.globalAlpha = .55 + k * .25; R(X + 1, Y - 12, 14, 26, '#2a1240'); ctx.globalAlpha = .7; for (let yy = -12; yy < 14; yy += 3) R(X + 2 + ((yy + (T * 20 | 0)) % 6 + 6) % 6 * 2, Y + yy, 2, 2, '#b06cff'); ctx.globalAlpha = 1; R(X + 6, Y - 4, 4, 4, '#e0b0ff'); R(X + 7, Y - 3, 2, 2, '#2a1240'); LIGHTS.push([X + 8, Y, 26]); return; }
   if (o === 24) { const s = OSPR[24][0]; ctx.drawImage(s.c, X + s.dx, Y + s.dy); if (S && S.altarLit) { const big = S.bosses[FINALB.id]; for (let i = 0; i < 5; i++) { const h = (big ? 9 : 5) + Math.round(Math.sin(T * 13 + i * 1.7) * 2); R(X + 3 + i * 2, Y - 3 - h, 2, h, i === 2 ? '#ffffff' : big ? '#ffcf4a' : '#b06cff'); } LIGHTS.push([X + 8, Y - 6, big ? 120 : 60]); } return; }
   if (o === 25) { const s = OSPR[25][0]; ctx.drawImage(s.c, X + s.dx, Y + s.dy); if (DUN && !S.relics[DUN.z]) { const b = Math.round(Math.sin(T * 3) * 2); ctx.globalAlpha = .35; pell(X + 8, Y - 2 + b, 7, 7, '#ffe14a'); ctx.globalAlpha = 1; R(X + 5, Y - 5 + b, 6, 6, '#ffe14a'); R(X + 6, Y - 4 + b, 2, 2, '#ffffff'); LIGHTS.push([X + 8, Y, 60]); } return; }
@@ -2144,7 +2155,8 @@ function coopHud() {
 }
 // ================= espíritus guardianes (aparecen detrás del héroe, golpean en ráfaga y despiertan) =================
 // Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte. Cada espíritu sube de nivel y
-// despierta dos veces (Nv 10 y Nv 25), con más poder y un dibujo más elaborado.
+// despierta tres veces (Nv 10, 25 y 35). En cada despertar eliges el camino con sus atributos (velocidad,
+// ataque, rango, crítico): 4 formas, luego 16 combinaciones y 64 formas finales, cada una con su propio dibujo.
 const MT = {
   eco: { n: 'Eco Pálido', role: 'Espíritu inicial', el: null, dmg: .62, rate: .095, reach: 22, arc: .9, auto: 1.7, size: 56,
     d: 'Un espíritu tímido y delgado, de máscara sin rostro. Sus puños son livianos, pero nunca te deja solo.',
@@ -2172,7 +2184,18 @@ const MT = {
     pal: { b: '#bfe6f8', d: '#3e6e9c', a: '#ffffff', g: '#9fe8ff', e: '#1a3a6a' } },
 };
 const GORDER = ['eco', 'vendaval', 'espina', 'monarca', 'furia', 'instante'];
-const MTIER = ['Latente', 'Despertado', 'Pleno'], MMUL = [1, 1.35, 1.8], MRANK = [1, 10, 25], MLVLMAX = 40;
+const MTIER = ['Latente', 'Despertado', 'Pleno', 'Supremo'], MMUL = [1, 1.35, 1.8, 2.3], MRANK = [1, 10, 25, 35], MLVLMAX = 40;
+// árbol de despertares: el mismo camino de atributos que los estilos (RAMAS, pathIdx, RPESO)
+const MREQ = [[8], [16, 10], [28, 18, 12]], MPTS = 2; // puntos de atributo por nivel del espíritu
+const MRC = ['#6ff0ff', '#ff5a3a', '#9ef07a', '#ffe14a']; // color de cada atributo: velocidad, ataque, rango, crítico
+const MLET = 'varc';
+const MTIT1 = ['Veloz', 'Fuerte', 'Distante', 'Letal'];
+const MTIT2 = ['Relámpago', 'Torbellino', 'Estela', 'Aguijón', 'Martillo', 'Titán', 'Sismo', 'Quebrador', 'Cometa', 'Cañón', 'Horizonte', 'Halcón', 'Destello', 'Verdugo', 'Francotirador', 'Filo'];
+const mfId = (ty, p) => p.length ? ty + ':' + p.map(b => MLET[b]).join('') : ty + '0';
+const mTitle = p => p.length === 1 ? MTIT1[p[0]] : p.length === 2 ? MTIT2[p[0] * 4 + p[1]] : MTIT2[p[0] * 4 + p[1]] + ' ' + NOMBRES_EST.aliento.t3[p[0]][p[2]];
+function mReqOf(p) { const r = { lvl: 0 }; if (!p.length) return r; r.lvl = MRANK[p.length]; p.forEach((b, j) => { const k = RAMAS[b]; r[k] = (r[k] || 0) + MREQ[p.length - 1][j]; }); return r; }
+function mPalOf(ty, p) { const b = MT[ty].pal; if (!p.length) return b; return Object.assign({}, b, { g: mixC(b.g, MRC[p[p.length - 1]], .5), r: MRC[p[0]], r2: MRC[p[1] ?? p[0]], r3: MRC[p[2] ?? p[1] ?? p[0]] }); }
+function mixC(a, b, k) { const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); const A = h(a), B = h(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
 // ================= enemigos nuevos (herramientas/sprites.py --instalar) =================
 Object.assign(EN, {"escarabajo":{"hp":80,"atk":17,"spd":26,"xp":32,"g":[2,6],"ai":"chase","r":8,"aff":{"r":2,"h":0.25},"dr":[["chispa",0.08],["topacio",0.025],["escarcha",0.05]],"n":"Escarabajo geoda"},"polilla":{"hp":26,"atk":9,"spd":44,"xp":14,"g":[1,3],"ai":"flyshoot","r":6,"shot":{"c":"#ffb07a","s":75},"aff":{"f":2,"v":2},"dr":[["ascua",0.07],["pluma",0.06],["pocion",0.05]],"n":"Polilla cenicienta"},"topo":{"hp":60,"atk":15,"spd":30,"xp":24,"g":[2,5],"ai":"charge","r":7,"aff":{"h":2,"f":0.25},"dr":[["afilar",0.08],["colmillo",0.03],["piedra",0.06]],"n":"Topo zapador"}});
 for (const [z, l] of Object.entries({"cueva":["escarabajo"],"bosque":["polilla"],"ruinas":["topo"]})) for (const k of l) if (ZONES[z] && !ZONES[z].en.includes(k)) ZONES[z].en.push(k);
@@ -2188,7 +2211,7 @@ function drawSprX(e, fl, x, y, z, f) {
   ctx.drawImage(im, fr * T_, row * T_, T_, T_, -s.ancla[0], -s.ancla[1], T_, T_); ctx.restore();
 }
 // ================= datos de la planilla (datos/estadisticas.xlsx, se aplican al armar el juego) =================
-const PLANILLA = {"MT":{"eco":{"n":"Eco Pálido","role":"Espíritu inicial","dmg":0.62,"rate":0.095,"reach":22,"arc":0.9,"auto":1.7,"sp":{"n":"Empujón espectral","cd":7,"d":"Una onda que empuja lejos a los enemigos que tienes enfrente."},"d":"Un espíritu tímido y delgado, de máscara sin rostro. Sus puños son livianos, pero nunca te deja solo."},"vendaval":{"n":"Vendaval Carmesí","role":"Boxeador de rayo","dmg":0.95,"rate":0.07,"reach":24,"arc":1,"auto":1.4,"sp":{"n":"Tormenta de mil puños","cd":10,"d":"Una ráfaga larga y ancha, el doble de rápida, que termina en un golpe enorme."},"d":"Un peleador rojo y blanco con casco de cresta. Su ráfaga es la más rápida de todas y salta de enemigo en enemigo."},"espina":{"n":"Espina Esmeralda","role":"Domadora de raíces","dmg":1.1,"rate":0.085,"reach":26,"arc":1,"auto":1.3,"sp":{"n":"Jardín de espinas","cd":12,"d":"Brotan espinas a tu alrededor: atrapan a los enemigos y los hieren varios segundos."},"d":"Un espíritu de enredaderas y espinas con una corona de flores. Sus golpes empujan con fuerza."},"monarca":{"n":"Monarca de Bronce","role":"Coloso real","dmg":1.45,"rate":0.11,"reach":26,"arc":1.1,"auto":1.5,"sp":{"n":"Puño sísmico","cd":12,"d":"Golpea el suelo: aturde a todos alrededor y te cubre con un escudo que baja el daño."},"d":"Una armadura real con corona y capa. Pega lento pero muy fuerte, y cada golpe te devuelve algo de vida."},"furia":{"n":"Furia Volcánica","role":"Demonio de magma","dmg":1.6,"rate":0.08,"reach":24,"arc":1,"auto":1.2,"sp":{"n":"Embestida volcánica","cd":9,"d":"Cruzas la pantalla envuelto en fuego, sin recibir daño, quemando todo lo que tocas."},"d":"Obsidiana con grietas de magma, cuernos y una melena de fuego. Sus puños dejan a los enemigos ardiendo."},"instante":{"n":"Reina del Instante","role":"Señora del hielo y el reloj","dmg":1.8,"rate":0.075,"reach":26,"arc":1.05,"auto":1.2,"sp":{"n":"Instante helado","cd":18,"d":"Congela a todos los enemigos de la pantalla 3 segundos (a los jefes, 1,5) y deshace sus disparos."},"d":"Una dama de cristal con un reloj de hielo tras la cabeza. Sus golpes congelan y su técnica detiene el instante."}},"EN":{"babosa":{"n":"Babosa","hp":18,"atk":6,"spd":24,"xp":6,"g":[0,2],"aff":{"f":2}},"liebre":{"n":"Liebrecuerno","hp":21,"atk":6,"spd":50,"xp":7,"g":[0,2],"aff":{"v":2}},"lobo":{"n":"Lobo sombrío","hp":30,"atk":9,"spd":54,"xp":12,"g":[1,3],"aff":{"f":2,"h":0.25}},"hongo":{"n":"Hongo saltarín","hp":26,"atk":8,"spd":22,"xp":10,"g":[1,3],"aff":{"f":2,"v":0.25}},"esqueleto":{"n":"Esqueleto","hp":40,"atk":12,"spd":34,"xp":18,"g":[1,4],"aff":{"h":0.25,"l":2}},"armadura":{"n":"Armadura errante","hp":72,"atk":15,"spd":24,"xp":24,"g":[2,5],"aff":{"f":0.25,"r":2}},"murcielago":{"n":"Murciélago","hp":30,"atk":12,"spd":62,"xp":18,"g":[1,4],"aff":{"v":2}},"golem":{"n":"Gólem de roca","hp":96,"atk":13,"spd":18,"xp":36,"g":[2,6],"aff":{"h":2,"r":0.25,"v":0.25}},"salamandra":{"n":"Salamandra","hp":52,"atk":16,"spd":36,"xp":28,"g":[2,5],"aff":{"f":0.0,"h":2}},"espectro":{"n":"Espectro helado","hp":62,"atk":18,"spd":38,"xp":34,"g":[2,6],"aff":{"f":2,"h":0.0,"l":1.5}},"yeti":{"n":"Yeti","hp":101,"atk":16,"spd":30,"xp":46,"g":[3,7],"aff":{"f":2,"h":0.0}},"escarabajo":{"n":"Escarabajo geoda","hp":80,"atk":17,"spd":26,"xp":32,"g":[2,6],"aff":{"h":0.25,"r":2}},"polilla":{"n":"Polilla cenicienta","hp":26,"atk":9,"spd":44,"xp":14,"g":[1,3],"aff":{"f":2,"v":2}},"topo":{"n":"Topo zapador","hp":60,"atk":15,"spd":30,"xp":24,"g":[2,5],"aff":{"f":0.25,"h":2}}},"BOSSES":{"b1":{"n":"Rey Gelatino","lv":5,"hp":1880,"atk":15,"aff":{"f":2}},"b2":{"n":"Raízmadre","lv":9,"hp":4030,"atk":21,"aff":{"f":2,"h":0.25}},"b3":{"n":"Coloso de Caelmor","lv":13,"hp":6620,"atk":31,"aff":{"r":2,"l":1.5}},"b4":{"n":"Sierpe de Magma","lv":17,"hp":8510,"atk":50,"aff":{"f":0.0,"h":2}},"b5":{"n":"Nivaria, la Dragona Blanca","lv":22,"hp":15030,"atk":45,"aff":{"f":2,"h":0.0}},"b6":{"n":"Umbra, el Eco sin Alba","lv":26,"hp":14720,"atk":53,"aff":{"f":1,"h":1,"r":1,"v":1,"l":2.5}}},"WTYPES":{"espada":{"n":"Espada","mul":1,"cd":0.3,"reach":21,"arc":2,"kb":70,"crit":0,"d":"Rápida y equilibrada. Corte en arco frente a ti."},"estoque":{"n":"Estoque","mul":0.9,"cd":0.22,"reach":30,"arc":0.4,"kb":50,"crit":0,"d":"Estocadas muy rápidas en línea recta. Ideal para golpear sin parar."},"mandoble":{"n":"Mandoble","mul":1.75,"cd":0.72,"reach":27,"arc":2.8,"kb":170,"crit":0,"d":"Espada enorme de dos manos. Lenta, pero barre todo lo que tiene enfrente."},"daga":{"n":"Daga","mul":0.68,"cd":0.17,"reach":16,"arc":1.8,"kb":25,"crit":0.22,"d":"Cuchillo veloz con muchos golpes críticos. Casi no frena tus pasos."},"hacha":{"n":"Hacha","mul":1.55,"cd":0.62,"reach":23,"arc":3.6,"kb":150,"crit":0,"d":"Lenta pero brutal. Barrido muy amplio que empuja lejos."},"hachadoble":{"n":"Hacha doble","mul":1.35,"cd":0.58,"reach":22,"arc":6.28,"kb":110,"crit":0,"d":"Giras sobre ti mismo y golpeas a todos los que te rodean."},"lanza":{"n":"Lanza","mul":1.15,"cd":0.44,"reach":38,"arc":0.55,"kb":90,"crit":0,"d":"Estocada de largo alcance que atraviesa a varios enemigos."},"alabarda":{"n":"Alabarda","mul":1.35,"cd":0.56,"reach":34,"arc":1.5,"kb":120,"crit":0,"d":"Asta larga con hoja de hacha: barre de lejos frente a ti."},"martillo":{"n":"Martillo","mul":1.9,"cd":0.82,"reach":21,"arc":2.4,"kb":200,"crit":0,"d":"Golpe aplastante que aturde y empuja muy lejos. El más lento de todos."},"guadana":{"n":"Guadaña","mul":1.2,"cd":0.5,"reach":28,"arc":4.2,"kb":60,"crit":0,"d":"Siega en un arco enorme y cada golpe te devuelve un poco de vida."},"arco":{"n":"Arco","mul":0.95,"cd":0.5,"reach":0.0,"arc":0.0,"kb":30,"crit":0,"d":"Dispara flechas rápidas y lejanas. Desde las formas maestras atraviesan enemigos."},"ballesta":{"n":"Ballesta","mul":1.6,"cd":0.9,"reach":0.0,"arc":0.0,"kb":90,"crit":0,"d":"Virotes lentos de cargar pero muy fuertes, que atraviesan a varios enemigos."},"baculo":{"n":"Báculo","mul":0.9,"cd":0.4,"reach":0.0,"arc":0.0,"kb":40,"crit":0,"d":"Lanza orbes mágicos a distancia. Ideal para no recibir golpes."}},"WSTART":{"espada":{"atq":6},"estoque":{"atq":5},"mandoble":{"atq":9},"daga":{"atq":4},"hacha":{"atq":8},"hachadoble":{"atq":7},"lanza":{"atq":6},"alabarda":{"atq":7},"martillo":{"atq":9},"guadana":{"atq":6},"arco":{"atq":5},"ballesta":{"atq":7},"baculo":{"atq":4}},"ZONES":{"pradera":{"n":"Pradera Verdeluz","lv":[1,4],"en":["babosa","liebre","babosa"],"s":"Nivel recomendado 1 a 5"},"bosque":{"n":"Bosque Susurro","lv":[4,8],"en":["lobo","hongo","lobo","polilla"],"s":"Nivel recomendado 5 a 9"},"ruinas":{"n":"Ruinas de Caelmor","lv":[8,12],"en":["esqueleto","armadura","esqueleto","topo"],"s":"Nivel recomendado 9 a 13"},"cueva":{"n":"Cavernas Hondas","lv":[12,16],"en":["murcielago","golem","salamandra","escarabajo"],"s":"Nivel recomendado 13 a 17"},"cumbres":{"n":"Cumbres Nivaria","lv":[16,21],"en":["espectro","yeti","espectro"],"s":"Nivel recomendado 17 a 22"}}};
+const PLANILLA = {"MT":{"eco":{"n":"Eco Pálido","role":"Espíritu inicial","dmg":0.62,"rate":0.095,"reach":22,"arc":0.9,"auto":1.7,"sp":{"n":"Empujón espectral","cd":7,"d":"Una onda que empuja lejos a los enemigos que tienes enfrente."},"d":"Un espíritu tímido y delgado, de máscara sin rostro. Sus puños son livianos, pero nunca te deja solo."},"vendaval":{"n":"Vendaval Carmesí","role":"Boxeador de rayo","dmg":0.95,"rate":0.07,"reach":24,"arc":1,"auto":1.4,"sp":{"n":"Tormenta de mil puños","cd":10,"d":"Una ráfaga larga y ancha, el doble de rápida, que termina en un golpe enorme."},"d":"Un peleador rojo y blanco con casco de cresta. Su ráfaga es la más rápida de todas y salta de enemigo en enemigo."},"espina":{"n":"Espina Esmeralda","role":"Domadora de raíces","dmg":1.1,"rate":0.085,"reach":26,"arc":1,"auto":1.3,"sp":{"n":"Jardín de espinas","cd":12,"d":"Brotan espinas a tu alrededor: atrapan a los enemigos y los hieren varios segundos."},"d":"Un espíritu de enredaderas y espinas con una corona de flores. Sus golpes empujan con fuerza."},"monarca":{"n":"Monarca de Bronce","role":"Coloso real","dmg":1.45,"rate":0.11,"reach":26,"arc":1.1,"auto":1.5,"sp":{"n":"Puño sísmico","cd":12,"d":"Golpea el suelo: aturde a todos alrededor y te cubre con un escudo que baja el daño."},"d":"Una armadura real con corona y capa. Pega lento pero muy fuerte, y cada golpe te devuelve algo de vida."},"furia":{"n":"Furia Volcánica","role":"Demonio de magma","dmg":1.6,"rate":0.08,"reach":24,"arc":1,"auto":1.2,"sp":{"n":"Embestida volcánica","cd":9,"d":"Cruzas la pantalla envuelto en fuego, sin recibir daño, quemando todo lo que tocas."},"d":"Obsidiana con grietas de magma, cuernos y una melena de fuego. Sus puños dejan a los enemigos ardiendo."},"instante":{"n":"Reina del Instante","role":"Señora del hielo y el reloj","dmg":1.8,"rate":0.075,"reach":26,"arc":1.05,"auto":1.2,"sp":{"n":"Instante helado","cd":18,"d":"Congela a todos los enemigos de la pantalla 3 segundos (a los jefes, 1,5) y deshace sus disparos."},"d":"Una dama de cristal con un reloj de hielo tras la cabeza. Sus golpes congelan y su técnica detiene el instante."}},"EN":{"babosa":{"n":"Babosa","hp":23,"atk":6,"spd":24,"xp":6,"g":[0,2],"aff":{"f":2}},"liebre":{"n":"Liebrecuerno","hp":21,"atk":6,"spd":50,"xp":7,"g":[0,2],"aff":{"v":2}},"lobo":{"n":"Lobo sombrío","hp":30,"atk":9,"spd":54,"xp":12,"g":[1,3],"aff":{"f":2,"h":0.25}},"hongo":{"n":"Hongo saltarín","hp":26,"atk":8,"spd":22,"xp":10,"g":[1,3],"aff":{"f":2,"v":0.25}},"esqueleto":{"n":"Esqueleto","hp":40,"atk":12,"spd":34,"xp":18,"g":[1,4],"aff":{"h":0.25,"l":2}},"armadura":{"n":"Armadura errante","hp":72,"atk":15,"spd":24,"xp":24,"g":[2,5],"aff":{"f":0.25,"r":2}},"murcielago":{"n":"Murciélago","hp":30,"atk":12,"spd":62,"xp":18,"g":[1,4],"aff":{"v":2}},"golem":{"n":"Gólem de roca","hp":96,"atk":13,"spd":18,"xp":36,"g":[2,6],"aff":{"h":2,"r":0.25,"v":0.25}},"salamandra":{"n":"Salamandra","hp":52,"atk":16,"spd":36,"xp":28,"g":[2,5],"aff":{"f":0.0,"h":2}},"espectro":{"n":"Espectro helado","hp":62,"atk":18,"spd":38,"xp":34,"g":[2,6],"aff":{"f":2,"h":0.0,"l":1.5}},"yeti":{"n":"Yeti","hp":101,"atk":16,"spd":30,"xp":46,"g":[3,7],"aff":{"f":2,"h":0.0}},"escarabajo":{"n":"Escarabajo geoda","hp":80,"atk":17,"spd":26,"xp":32,"g":[2,6],"aff":{"h":0.25,"r":2}},"polilla":{"n":"Polilla cenicienta","hp":26,"atk":9,"spd":44,"xp":14,"g":[1,3],"aff":{"f":2,"v":2}},"topo":{"n":"Topo zapador","hp":60,"atk":15,"spd":30,"xp":24,"g":[2,5],"aff":{"f":0.25,"h":2}}},"BOSSES":{"b1":{"n":"Rey Gelatino","lv":5,"hp":1880,"atk":16,"aff":{"f":2}},"b2":{"n":"Raízmadre","lv":9,"hp":4030,"atk":24,"aff":{"f":2,"h":0.25}},"b3":{"n":"Coloso de Caelmor","lv":13,"hp":6620,"atk":36,"aff":{"r":2,"l":1.5}},"b4":{"n":"Sierpe de Magma","lv":17,"hp":8510,"atk":54,"aff":{"f":0.0,"h":2}},"b5":{"n":"Nivaria, la Dragona Blanca","lv":22,"hp":15030,"atk":52,"aff":{"f":2,"h":0.0}},"b6":{"n":"Umbra, el Eco sin Alba","lv":26,"hp":14720,"atk":62,"aff":{"f":1,"h":1,"r":1,"v":1,"l":2.5}}},"WTYPES":{"aliento":{"n":"Aliento del Alba","mul":1,"cd":0.3,"reach":20,"arc":1.9,"kb":60,"crit":0,"alGolpe":5,"alRitmo":10,"alQuieto":9,"alCarga":35,"d":"Puñetazos y patadas veloces. Respirar llena la barra de Aliento: mientras más llena, más fuerte pegas, más rápido corres y menos daño recibes. Mantén Atacar para el Puño del Alba."},"orbita":{"n":"Órbita de Acero","mul":0.85,"cd":0.5,"reach":0.0,"arc":0.0,"kb":70,"crit":0.1,"alcance":96,"vel":0.3,"giro":0.9,"d":"Lanzas una esfera de acero que atraviesa a todos los enemigos y vuelve a tu mano, golpeando otra vez al regresar. Mantén Atacar para que gire en el extremo y muela todo lo que toca."}},"WSTART":{"aliento":{"atq":6},"orbita":{"atq":6}},"ZONES":{"pradera":{"n":"Pradera Verdeluz","lv":[1,4],"en":["babosa","liebre","babosa"],"s":"Nivel recomendado 1 a 5"},"bosque":{"n":"Bosque Susurro","lv":[4,8],"en":["lobo","hongo","lobo","polilla"],"s":"Nivel recomendado 5 a 9"},"ruinas":{"n":"Ruinas de Caelmor","lv":[8,12],"en":["esqueleto","armadura","esqueleto","topo"],"s":"Nivel recomendado 9 a 13"},"cueva":{"n":"Cavernas Hondas","lv":[12,16],"en":["murcielago","golem","salamandra","escarabajo"],"s":"Nivel recomendado 13 a 17"},"cumbres":{"n":"Cumbres Nivaria","lv":[16,21],"en":["espectro","yeti","espectro"],"s":"Nivel recomendado 17 a 22"}}};
 (function () {
   const hondo = (a, b) => { for (const k in b) { const v = b[k]; if (k === "aff") a[k] = Object.assign({}, v); else if (v && typeof v === "object" && !Array.isArray(v) && a[k] && typeof a[k] === "object" && !Array.isArray(a[k])) hondo(a[k], v); else a[k] = v; } };
   const P = PLANILLA;
@@ -2197,18 +2220,43 @@ const PLANILLA = {"MT":{"eco":{"n":"Eco Pálido","role":"Espíritu inicial","dmg
   for (const k in (P.MT || {})) if (MT[k]) hondo(MT[k], P.MT[k]);
 })();
 const MF = {};
-GORDER.forEach((ty, k) => { for (let i = 0; i < 3; i++) MF[ty + i] = { id: ty + i, type: ty, i, n: MT[ty].n, el: MT[ty].el, pal: MT[ty].pal, d: MT[ty].d, tier: i, ord: k }; });
+GORDER.forEach((ty, k) => TPL.forEach(nd => { const p = nd.path, id = mfId(ty, p);
+  MF[id] = { id, type: ty, i: pathIdx(p), path: p, n: MT[ty].n + (p.length ? ' ' + mTitle(p) : ''), base: MT[ty].n, title: p.length ? mTitle(p) : '', el: MT[ty].el, pal: mPalOf(ty, p), d: MT[ty].d, tier: p.length, ord: k, req: mReqOf(p), parent: p.length ? mfId(ty, p.slice(0, -1)) : null, children: [] }; }));
+for (const id in MF) if (MF[id].parent) MF[MF[id].parent].children.push(id);
+// peso de un atributo en el camino del espíritu (1,2 el primero, 0,9 el segundo, 0,6 el tercero)
+const mW = (f, k) => { let r = 0; if (f) f.path.forEach((b, j) => { if (RAMAS[b] === k) r += RPESO[j]; }); return r; };
+const mSt = (m, k) => (m && m.st && m.st[k]) || 0;
+const mReach = (m, base) => base + mSt(m, 'ran') * .12 + 4 * mW(MF[m.f], 'ran');
+const mRate = m => MT[MF[m.f].type].rate / (1 + mSt(m, 'vel') * .006 + .08 * mW(MF[m.f], 'vel'));
+const mCrit = m => .08 + gearStat('crit') / 100 + mSt(m, 'cri') * .004 + .05 * mW(MF[m.f], 'cri');
+const mCritDmg = m => 1 + mSt(m, 'cri') * .004 + .3 * mW(MF[m.f], 'cri');
+const mTec = m => 1 + .2 * mW(MF[m.f], 'atq') + mSt(m, 'atq') * .004; // técnica y remate
+function mReqRows(m, id) { const c = MF[id]; return Object.entries(c.req).map(([k, need]) => { if (k === 'lvl') need = MRANK[c.tier]; const have = k === 'lvl' ? m.lvl : mSt(m, k); return { k, need, have, ok: have >= need }; }); }
+const mCanAwk = (m, id) => MF[m.f].children.includes(id) && mReqRows(m, id).every(r => r.ok);
+const mAwkReady = m => MF[m.f].children.filter(id => mCanAwk(m, id));
+// partidas anteriores: los despertares automáticos (tipo + 1 o 2) pasan a un camino según el carácter de cada espíritu
+const MDEF = { eco: 0, vendaval: 0, espina: 2, monarca: 1, furia: 1, instante: 3 };
+function migrarEsp(list) {
+  return (Array.isArray(list) ? list : []).filter(m => m && typeof m.f === 'string').map(m => {
+    const lvl = clamp(m.lvl | 0 || 1, 1, MLVLMAX), mm = m.f.match(/^([a-z]+)([0-2])$/);
+    let f = m.f, st = m.st && typeof m.st === 'object' ? m.st : null;
+    if (mm && MT[mm[1]]) { const t = +mm[2], b = MDEF[mm[1]]; f = mfId(mm[1], Array(t).fill(b)); if (!st) { st = { vel: 0, atq: 0, ran: 0, cri: 0 }; const rq = MF[f].req; for (const k of RAMAS) st[k] = rq[k] || 0; } }
+    st = st || {}; const s2 = {}; for (const k of RAMAS) s2[k] = clamp(st[k] | 0, 0, 999);
+    const spent = RAMAS.reduce((a, k) => a + s2[k], 0), pts = m.pts === undefined ? Math.max(0, MPTS * (lvl - 1) - spent) : clamp(m.pts | 0, 0, 999);
+    return { f, lvl, xp: Math.max(0, +m.xp || 0), st: s2, pts };
+  });
+}
 const MBOSS = GORDER.slice(1); // jefe k despierta MBOSS[k]
 const MELS = ['f', 'h', 'r', 'v', 'l'];
 let MIN = null;
 const mNeed = l => Math.floor(16 * Math.pow(l, 1.45));
 const curMin = () => S && S.mq >= 0 && S.minions[S.mq] ? S.minions[S.mq] : null;
-const mDmg = m => (3 + m.lvl * .9) * MT[MF[m.f].type].dmg * MMUL[MF[m.f].tier] * (1 + gearStat('mdmg') / 100) * AJG.danio_espiritus;
+const mDmg = m => (3 + m.lvl * .9) * MT[MF[m.f].type].dmg * MMUL[MF[m.f].tier] * (1 + mSt(m, 'atq') * .008) * (1 + gearStat('mdmg') / 100) * AJG.danio_espiritus;
 const mShield = f => false;
-const gRankFor = l => l >= MRANK[2] ? 2 : l >= MRANK[1] ? 1 : 0;
+const gRankFor = l => l >= MRANK[3] ? 3 : l >= MRANK[2] ? 2 : l >= MRANK[1] ? 1 : 0;
 function giveMin(ty, quiet) {
   if (!S || !MT[ty] || S.minions.some(m => MF[m.f] && MF[m.f].type === ty)) return false;
-  const old = S.mq; S.minions.push({ f: ty + '0', lvl: 1, xp: 0 }); S.mseen[ty + '0'] = 1;
+  const old = S.mq; S.minions.push({ f: ty + '0', lvl: 1, xp: 0, st: { vel: 0, atq: 0, ran: 0, cri: 0 }, pts: 0 }); S.mseen[ty + '0'] = 1;
   S.mq = S.minions.length - 1; // el espíritu nuevo pasa a acompañarte
   if (old >= 0 && S.minions[old]) S.mq2 = old; // y el anterior queda de apoyo para el cambio rápido
   if (!quiet) toast(MT[ty].n + ' despertó en ti. Míralo en Menú, Espíritus', 'evo'); return true;
@@ -2217,8 +2265,9 @@ function addMXP(a, m) {
   m = m || curMin(); if (!m || a <= 0 || m.lvl >= MLVLMAX) return;
   m.xp += a;
   while (m.lvl < MLVLMAX && m.xp >= mNeed(m.lvl)) {
-    m.xp -= mNeed(m.lvl); m.lvl++; toast(MF[m.f].n + ' sube a Nv ' + m.lvl, 'lvl'); if (MIN && MIN.f === m.f) burst(MIN.x, MIN.y - 18, MF[m.f].pal.g, 14);
-    const r = gRankFor(m.lvl), f = MF[m.f]; if (r > f.tier) gAwaken(m, f.type + r);
+    const was = mAwkReady(m).length;
+    m.xp -= mNeed(m.lvl); m.lvl++; m.pts = (m.pts | 0) + MPTS; toast(MF[m.f].n + ' sube a Nv ' + m.lvl + ' (+' + MPTS + ' puntos de atributo)', 'lvl'); if (MIN && MIN.f === m.f) burst(MIN.x, MIN.y - 18, MF[m.f].pal.g, 14);
+    if (mAwkReady(m).length > was) toast('¡' + MF[m.f].n + ' puede despertar! Elige su camino en Menú, Espíritus', 'evo');
   }
   if (m.lvl >= MLVLMAX) m.xp = 0;
 }
@@ -2226,7 +2275,7 @@ function gAwaken(m, nid) {
   m.f = nid; S.mseen[nid] = 1; sfx('evo'); shake = .35; FLASH = .4;
   const f = MF[nid];
   if (MIN && curMin() === m) { MIN.f = nid; for (let i = 0; i < 3; i++) burst(MIN.x, MIN.y - 16, f.pal.g, 24); ringFx(P.x, P.y - 12, f.pal.g, 40, .5); }
-  banner(f.n, '¡Despierta como espíritu ' + MTIER[f.tier].toLowerCase() + '!'); saveGame();
+  banner(f.n, '¡Despierta como espíritu ' + MTIER[f.tier].toLowerCase() + '! Camino: ' + f.path.map(b => ['velocidad', 'ataque', 'rango', 'crítico'][b]).join(' + ')); saveGame();
 }
 // compatibilidad con el menú y el guardado anteriores
 function mReq() { return []; } function mCanEvo() { return false; } function mEvoReady() { return []; } function mEvolve() { return false; }
@@ -2257,14 +2306,17 @@ function gPunch(m, mult, reach, arc, kb, xpCh, ang, gd) {
     if (e.hp <= 0 || e.dead) continue;
     const ex = e.x - ox, ey = e.y - e.r * .8 - (e.z || 0) - oy, d = Math.hypot(ex, ey);
     if (d < reach + e.r && (Math.abs(angDiff(Math.atan2(ey, ex), a0)) < arc || d < e.r + 6)) {
-      minionHit(e, mDmg(m) * mult, ty.el, a0, kb, rnd() < .08 + gearStat('crit') / 100, xpCh, gd); n++;
+      const cr = rnd() < mCrit(m), fw = MF[m.f]; let k = mult * (cr ? mCritDmg(m) : 1);
+      if (P.bar > 0) k *= 1 + .1 * mW(fw, 'vel'); // los caminos de velocidad pegan más en la ráfaga
+      if (d > 26) k *= 1 + .12 * mW(fw, 'ran');    // y los de rango, de lejos
+      minionHit(e, mDmg(m) * k, ty.el, a0, kb, cr, xpCh, gd); n++;
     }
   }
   gBarrels(ox + Math.cos(a0) * 16, oy + 4 + Math.sin(a0) * 16, 16);
   return n;
 }
 function gFinisher(m, mult) {
-  const f = MF[m.f]; const n = gPunch(m, mult, MT[f.type].reach + 8, 1.1, 260, 1, undefined, 12);
+  const f = MF[m.f]; const n = gPunch(m, mult * mTec(m), mReach(m, MT[f.type].reach) + 8, 1.1, 260, 1, undefined, 12);
   word(P.x + Math.cos(P.ang) * 18, P.y - 26, 'TOMA!', f.pal.g, 1.4); sfx('crit'); shake = Math.max(shake, .22); if (n) hitStop(.07);
   ringFx(P.x + Math.cos(P.ang) * 16, P.y - 10 + Math.sin(P.ang) * 10, f.pal.g, 14, .25);
 }
@@ -2281,7 +2333,7 @@ function gEndBarrage(m) {
 function gSpecial(m) {
   const f = MF[m.f], ty = MT[f.type], k = ty.sp.k, col = f.pal.g, a = P.ang;
   // la barra de Pose potencia la técnica: hasta ×2,2 de daño y más alcance y duración
-  const pb = P.pb || 0, pw = 1 + pb / 100 * 1.2, pr = 1 + pb / 100 * .5, d = mDmg(m) * pw; P.pb = 0;
+  const pb = P.pb || 0, pw = 1 + pb / 100 * 1.2, pr = (1 + pb / 100 * .5) * (1 + .08 * mW(f, 'ran')), d = mDmg(m) * pw * mTec(m); P.pb = 0;
   P.spCd = ty.sp.cd * (1 - .05 * f.tier); P.poseC = 0; P.idle = 0; if (MIN) { MIN.flare = 1 + pb / 100; MIN.atkT = .5; }
   banner(ty.sp.n, pb >= 50 ? '¡Potenciada con tu pose! ×' + pw.toFixed(1).replace('.', ',') : f.n); FLASH = Math.max(FLASH, .25 + pb / 400);
   if (pb >= 50) { ringFx(P.x, P.y - 12, '#ffe14a', 26 * pr, .35); shake = Math.max(shake, .2); }
@@ -2349,6 +2401,7 @@ function guardTick(e, dt) {
 }
 let MARKS2 = [];
 function updMinion(dt) {
+  updEstilos(dt);
   P.shield = Math.max(0, (P.shield || 0) - dt); P.spCd = Math.max(0, (P.spCd || 0) - dt); P.frz = Math.max(0, (P.frz || 0) - dt); P.swCd = Math.max(0, (P.swCd || 0) - dt);
   if (P.spCds) for (const k in P.spCds) P.spCds[k] = Math.max(0, P.spCds[k] - dt); if (P.pb === undefined) P.pb = 0;
   for (const mk2 of MARKS2) mk2.t -= dt; MARKS2 = MARKS2.filter(q => q.t > 0);
@@ -2385,8 +2438,8 @@ function updMinion(dt) {
       let tg = null, bd = 60; for (const e of minTargets()) { if (e.hp <= 0) continue; const dd = dist(P.x, P.y - 6, e.x, e.y - e.r * .8); if (dd < bd) { bd = dd; tg = e; } }
       if (tg) { P.ang = Math.atan2(tg.y - tg.r * .8 - (P.y - 6), tg.x - P.x); setDir(); }
       while (P.barT <= 0) {
-        P.barT += ty.rate * (P.barMega ? .5 : 1); P.barN++;
-        const hit = gPunch(m, P.barMega ? .8 * (P.barPw || 1) : .55, ty.reach * (P.barMega ? 1.35 : 1), ty.arc * (P.barMega ? 1.3 : 1), 5, .35, undefined, 1.8);
+        P.barT += mRate(m) * (P.barMega ? .5 : 1); P.barN++;
+        const hit = gPunch(m, P.barMega ? .8 * (P.barPw || 1) : .55, mReach(m, ty.reach) * (P.barMega ? 1.35 : 1), ty.arc * (P.barMega ? 1.3 : 1), 5, .35, undefined, 1.8);
         if (hit) { if (P.barN % 3 === 0) sfx('hit'); if (P.barN % 6 === 0) hitStop(.02); } else if (P.barN % 4 === 0) sfx('swing');
       }
       if (P.bar <= 0 || (!P.barMega && (!input.gb || P.en <= 0))) gEndBarrage(m);
@@ -2417,7 +2470,7 @@ function updMinion(dt) {
   // golpe automático de apoyo
   if (!P.dead && !P.bar && !paused && M.cd <= 0) {
     let tg = null, bd = 34; for (const e of minTargets()) { if (e.hp <= 0 || e.dead) continue; const dd = dist(e.x, e.y, P.x, P.y); if (dd < bd + e.r) { bd = dd; tg = e; } }
-    if (tg) { M.cd = ty.auto * (1 - .1 * f.tier); M.atkT = .25; const aa = Math.atan2(tg.y - tg.r * .8 - (P.y - 8), tg.x - P.x); sfx('swing'); gPunch(m, 1.1, 40, .5, 80, 1, aa, 2.5); M.punchA = aa; }
+    if (tg) { M.cd = ty.auto * (1 - .08 * f.tier) / (1 + mSt(m, 'vel') * .006); M.atkT = .25; const aa = Math.atan2(tg.y - tg.r * .8 - (P.y - 8), tg.x - P.x); sfx('swing'); gPunch(m, 1.1, 40, .5, 80, 1, aa, 2.5); M.punchA = aa; }
   }
   if (P.bar > 0 && !PERF.eco && rnd() < dt * 30) parts.push({ x: M.x + (rnd() - .5) * 14, y: M.y - M.z - 10 - rnd() * 14, vx: 0, vy: -18, life: .4, max: .4, col: f.pal.g, sz: 1, g: 0 });
 }
@@ -2447,7 +2500,7 @@ function minionHit(e, base, el, ang, kb, crit, xpCh, gd) {
 function drawMinion(fid, x, y, face, t, atk, z, fr, back, pose) {
   const f = MF[fid]; if (!f) return; const p = f.pal, tr = f.tier, ty = f.type; x = Math.round(x); y = Math.round(y); z = Math.round(z || 0);
   const Rf = (dx, dy, w, h, c) => R(face > 0 ? x + dx : x - dx - w, y + dy, w, h, c);
-  const sc = [1, 1.08, 1.16][tr] * (ty === 'monarca' || ty === 'furia' ? 1.06 : 1);
+  const sc = [1, 1.08, 1.16, 1.22][tr] * (ty === 'monarca' || ty === 'furia' ? 1.06 : 1);
   if (sc !== 1) { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y); }
   const hi = shade(p.b, .22), lo = shade(p.b, -.25), Y = -z; // todo se dibuja sobre y - z
   const bob = Math.round(Math.sin(t * 3));
@@ -2467,6 +2520,22 @@ function drawMinion(fid, x, y, face, t, atk, z, fr, back, pose) {
   if (ty === 'furia') { const fl = (t * 10 | 0) % 3; for (let i = -3; i <= 3; i++) { const h = 3 + ((i + fl) % 3 + 3) % 3 + (Math.abs(i) < 2 ? 2 : 0); Rf(i, o - 30 - h, 1, h, i % 2 ? p.a : p.g); } }
   if (ty === 'espina' && tr >= 2) { for (let i = 0; i < 4; i++) { Rf(-sw - 3 - i, o - 22 + i * 3, 2, 1, p.d); Rf(sw + 1 + i, o - 22 + i * 3, 2, 1, p.d); Rf(-sw - 4 - i, o - 23 + i * 3, 1, 1, p.g); Rf(sw + 3 + i, o - 23 + i * 3, 1, 1, p.g); } }
   if (ty === 'vendaval' && tr >= 2) { const wv = Math.round(Math.sin(t * 8)); Rf(-8, o - 21 + wv, 4, 2, p.a); Rf(-11, o - 20 - wv, 3, 2, p.a); Rf(-13, o - 19 + wv, 2, 1, shade(p.a, -.15)); }
+  // ---- diseño del camino (detrás): el primer atributo define la silueta ----
+  const fp = f.path || [], A = fp[0];
+  if (fp.length) {
+    if (A === 0) { // veloz: aletas hacia atrás y estelas de velocidad
+      Rf(-sw - 2, o - 22, 3, 1, p.r); Rf(-sw - 4, o - 21, 3, 1, p.r); Rf(-sw - 6, o - 20, 2, 1, shade(p.r, -.2));
+      if (tr >= 2) { Rf(-sw - 3, o - 14, 3, 1, p.r); Rf(-sw - 5, o - 13, 2, 1, shade(p.r, -.2)); }
+      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * .5; for (let i = 0; i < 2 + tr; i++) { const ln = 4 + ((t * 14 + i * 3) % 6 | 0); Rf(-sw - 8 - ln, o - 24 + i * 5, ln, 1, p.r); } ctx.globalAlpha = ga;
+    } else if (A === 1) { // fuerte: púas en la espalda
+      for (let i = 0; i < 1 + tr; i++) { Rf(-sw - 1 + i * 3, o - 24 - (i % 2), 2, 3, shade(p.r, -.3)); Rf(-sw - 1 + i * 3, o - 25 - (i % 2), 1, 1, p.r); }
+    } else if (A === 2) { // distante: halo y orbes que giran
+      ringPix(x, y + o - 34, 5, p.r);
+      for (let i = 0; i < tr + 1; i++) { const a = t * 1.6 + i * TAU / (tr + 1); R(x + Math.cos(a) * 13 - 1, y + o - 17 + Math.sin(a) * 5 - 1, 2, 2, i % 2 ? p.r : p.r2); }
+    } else { // letal: dos hojas cruzadas en la espalda
+      for (let i = 0; i < 8 + tr; i++) { Rf(-sw - 3 + i, o - 27 + i, 1, 1, '#e6edf3'); Rf(sw + 2 - i, o - 27 + i, 1, 1, '#e6edf3'); } Rf(-sw - 4, o - 28, 2, 2, p.r); Rf(sw + 2, o - 28, 2, 2, p.r);
+    }
+  }
   // ---- piernas o estela ----
   if (ty === 'eco' || ty === 'instante') {
     const ga = ctx.globalAlpha;
@@ -2536,6 +2605,25 @@ function drawMinion(fid, x, y, face, t, atk, z, fr, back, pose) {
     if (tr >= 1) { Rf(-sw - aw - 1, o - 16, 2, 3, p.a); Rf(sw, o - 16, 2, 3, p.a); }
     if (tr >= 2) for (let i = 0; i < 4; i++) { const a = -t * 1.5 + i * TAU / 4; R(x + Math.cos(a) * 11, y + o - 16 + Math.sin(a) * 4, 2, 2, i % 2 ? p.a : p.g); }
   }
+  // ---- diseño del camino (adelante): primer atributo, segundo (accesorio) y tercero (aura) ----
+  if (fp.length) {
+    if (A === 0) { Rf(hx - 1, hy + 2, 8, 1, p.r); Rf(-4, o - 5, 2, 1, p.r); Rf(2, o - 5, 2, 1, p.r); } // visera y alas en los tobillos
+    else if (A === 1) { // guanteletes enormes y peto
+      const gy = punching ? o - 22 : o - 16, gx = punching ? sw + 5 : sw - 1;
+      Rf(-sw - aw - 2, o - 16, aw + 3, 4 + (tr >= 2 ? 1 : 0), shade(p.r, -.3)); Rf(-sw - aw - 2, o - 16, aw + 3, 1, p.r);
+      Rf(gx, gy, 5, 4 + (tr >= 2 ? 1 : 0), shade(p.r, -.3)); Rf(gx, gy, 5, 1, p.r); Rf(-2, o - 18, 4, 3, shade(p.r, -.4)); Rf(-2, o - 18, 4, 1, p.r);
+    } else if (A === 2) { Rf(hx + 2, hy - 5, 1, 4, p.r); Rf(hx + 1, hy - 6, 3, 1, p.r); Rf(-sw - aw - 1, o - 13, 1, 3, p.r); Rf(sw + aw, o - 13, 1, 3, p.r); } // antena y brazos largos
+    else { Rf(hx, hy + 2, 6, 1, '#141016'); Rf(hx + 3, hy + 2, 2, 1, p.r); const bx = punching ? sw + 8 : sw + aw + 1; Rf(bx, punching ? o - 22 : o - 18, 1, 6, '#e6edf3'); Rf(-sw - aw - 2, o - 18, 1, 6, '#e6edf3'); } // un solo ojo y cuchillas
+    if (fp.length >= 2) { const B = fp[1], c2 = p.r2;
+      if (B === 0) { const wv = Math.round(Math.sin(t * 9)); Rf(-2, o - 22, 4, 1, c2); Rf(-5, o - 21 + wv, 3, 1, c2); Rf(-8, o - 20 - wv, 3, 1, shade(c2, -.2)); } // bufanda al viento
+      else if (B === 1) { Rf(-sw - 2, o - 22, 3, 2, c2); Rf(sw - 1, o - 22, 3, 2, c2); Rf(-sw - 2, o - 22, 3, 1, shade(c2, .3)); } // hombreras
+      else if (B === 2) { const a = t * 2.4; R(x + Math.cos(a) * 9 - 1, y + o - 27 + Math.sin(a) * 2, 2, 2, c2); } // orbe que da vueltas a la cabeza
+      else { Rf(-1, o - 17, 3, 1, c2); Rf(0, o - 18, 1, 3, c2); } // mira en el pecho
+    }
+    if (fp.length >= 3) { const c3 = p.r3, ga = ctx.globalAlpha; ctx.globalAlpha = ga * (.55 + Math.sin(t * 6) * .25);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t; R(x + Math.cos(a) * (sw + 8), y + o - 15 + Math.sin(a) * 13, 1, 1, c3); }
+      ctx.globalAlpha = ga; Rf(hx + 2, hy - 1, 2, 1, c3); Rf(hx + 1, hy - 2, 4, 1, shade(c3, -.2)); }
+  }
   if (back) { // de espaldas: tapa la cara
     if (ty === 'eco') Rf(hx, hy, 6, 5, p.b); else if (ty === 'instante') Rf(hx, hy, 6, 6, p.g); else if (ty === 'espina') Rf(hx, hy, 6, 5, p.b); else if (ty === 'monarca') Rf(hx - 1, hy, 8, 6, p.b); else Rf(hx, hy + 1, 6, 4, p.b);
   }
@@ -2558,7 +2646,7 @@ function drawBarrage(e, f) {
   const fistC = f.type === 'vendaval' ? p.a : f.type === 'furia' ? p.d : f.type === 'monarca' ? p.g : p.b;
   const n = P.barMega ? 9 : 6, ga = ctx.globalAlpha;
   for (let i = 0; i < n; i++) {
-    const ph = ((T * 9 + i * .37) % 1), dd = 6 + ph * (MT[f.type].reach - 2) * (P.barMega ? 1.3 : 1), side = Math.sin(i * 12.9898 + (T * 23 | 0) * 3.1) * (P.barMega ? 10 : 7);
+    const ph = ((T * 9 + i * .37) % 1), dd = 6 + ph * ((curMin() ? mReach(curMin(), MT[f.type].reach) : MT[f.type].reach) - 2) * (P.barMega ? 1.3 : 1), side = Math.sin(i * 12.9898 + (T * 23 | 0) * 3.1) * (P.barMega ? 10 : 7);
     const fx = ox + ca * dd - sa * side, fy = oy + sa * dd * .8 + ca * side * .6;
     ctx.globalAlpha = ga * (1 - ph * .55);
     for (let s = 1; s <= 3; s++) R(fx - ca * s * 2, fy - sa * s * 2, 2, 2, shade(fistC, -.1 * s)); // estela
@@ -2573,6 +2661,7 @@ function drawThorns() {
   for (const q of MARKS2) { const k = Math.min(1, q.t * 2, (4.2 - q.t) * 6); const h = Math.round(q.h * k); if (h <= 0) continue; R(q.x, q.y - h, 1, h, '#164a2a'); R(q.x, q.y - h, 1, 1, q.col); R(q.x + 1, q.y - h + 1, 1, 1, '#3a9a5a'); }
 }
 function drawFrz() {
+  drawEstilos();
   if (P.frz > 0) { ctx.globalAlpha = Math.min(.22, P.frz * .1); ctx.fillStyle = '#9fe8ff'; ctx.fillRect(cam.x - 4, cam.y - 4, view.w + 8, view.h + 8); ctx.globalAlpha = 1; }
   if (P.cpose && !P.dead) { // aura dorada que crece con la barra de Pose
     const k = (P.pb || 0) / 100, pu = Math.sin(T * 10) * .5 + .5;
@@ -2593,6 +2682,7 @@ function mURL(fid) {
 // ---------- menú ----------
 let mSel = 0, mNode = null;
 function mElName(el) { return el ? ELN[el] : 'Sin elemento'; }
+const MATRD = { vel: 'Ráfaga más rápida y golpes de apoyo más seguidos.', atq: 'Más daño en todo, y técnica y remate más fuertes.', ran: 'Puños de más alcance y técnica más grande.', cri: 'Más críticos y críticos más fuertes.' };
 function gStats(ty) { const t = MT[ty]; return [['Poder', t.dmg / 1.8], ['Ráfaga', .07 / t.rate], ['Alcance', t.reach / 26]]; }
 function tabEsp() {
   const owned = new Set(S.minions.map(m => MF[m.f].type));
@@ -2603,13 +2693,17 @@ function tabEsp() {
     <div class="btns">${i === S.mq ? '<button class="btn sec" disabled>Al frente</button>' : `<button class="btn" data-a="mlead:${i}">Al frente</button>${i === S.mq2 ? '<button class="btn sec" disabled>De apoyo</button>' : `<button class="btn sec" data-a="msup:${i}">De apoyo</button>`}`}</div></div>`; };
   const locked = GORDER.filter(t => !owned.has(t)).map(t => { const k = MBOSS.indexOf(t), b = BOSSES[k]; return `<div class="card" style="opacity:.75"><div class="wname"><img class="wico big" src="${mURL(t + '0')}" alt="" style="filter:brightness(0) opacity(.6)">???</div><div class="mut">Despierta al vencer a ${esc(b.n)}, en ${esc(DNAMES[k + 1])}.</div></div>`; }).join('');
   const mats = Object.keys(S.inv).filter(k => mFeedXP(k));
-  const forms = [0, 1, 2].map(i => { const id = f.type + i, ok = f.tier >= i; return `<div class="mnode${id === m.f ? ' cur' : ok ? ' seen' : ''}"><img src="${mURL(id)}" alt=""${ok ? '' : ' style="filter:brightness(.25)"'}><b>${MTIER[i]}</b><span>${i ? 'Desde Nv ' + MRANK[i] : 'Forma inicial'} · daño ×${MMUL[i]}</span></div>`; }).join('');
+  const AN = ['velocidad', 'ataque', 'rango', 'crítico'], camino = f.path.length ? f.path.map(b => `<b style="color:${MRC[b]}">${AN[b]}</b>`).join(' + ') : 'aún sin camino';
+  const ptsH = `<div class="mats">${RAMAS.map((k, b) => `<div class="mat"><span><span class="dot" style="background:${MRC[b]}"></span>${STN[k] || AN[b]} ${mSt(m, k)}<br><span class="mut">${esc(MATRD[k])}</span></span><button class="btn" data-a="mpt:${k}" ${m.pts < 1 ? 'disabled' : ''}>+1</button><button class="btn sec" data-a="mpt:${k}5" ${m.pts < 5 ? 'disabled' : ''}>+5</button></div>`).join('')}</div>`;
+  const forms = f.children.length ? f.children.map(id => { const g = MF[id], rows = mReqRows(m, id), ok = rows.every(r => r.ok), b = g.path[g.path.length - 1]; return `<div class="mnode${ok ? ' ok' : ''}" style="border-left:4px solid ${MRC[b]}"><img src="${mURL(id)}" alt=""${S.mseen[id] || ok ? '' : ' style="filter:brightness(.35)"'}><b>${esc(g.title)}</b><span>${rows.map(r => `<span style="color:${r.ok ? '#7de38f' : '#ff9a8a'}">${r.k === 'lvl' ? 'Nv' : (STN[r.k] || r.k).slice(0, 3)} ${r.need}</span>`).join(' · ')}</span>${ok ? `<br><button class="btn" data-a="mawk:${id}">Despertar</button>` : ''}</div>`; }).join('') : '<p class="mut">Llegó a su forma final. Sigue subiendo atributos para pegar más fuerte.</p>';
   const bars = gStats(f.type).map(([k, v]) => `<div class="stat"><span>${k}</span><div class="bar"><i style="width:${Math.min(100, v * 100)}%;background:${f.pal.g}"></i></div><span></span></div>`).join('');
-  return `<h2>Espíritus</h2><p class="mut">Tu espíritu aparece detrás de ti. Mantén <b>Ráfaga</b> para que lance una lluvia de puñetazos y toca <b>Técnica</b> para su habilidad especial. Si mantienes <b>Técnica</b>, Rocco posa y llena la barra dorada: al soltar, la técnica sale mucho más fuerte. Llevas dos espíritus, uno al frente y otro de apoyo, y <b>Cambiar</b> los intercambia en plena pelea con un golpe de entrada. Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte. Suben de nivel peleando y con los materiales que les das, y despiertan en Nv ${MRANK[1]} y Nv ${MRANK[2]}.</p>
+  return `<h2>Espíritus</h2><p class="mut">Tu espíritu aparece detrás de ti. Mantén <b>Ráfaga</b> para que lance una lluvia de puñetazos y toca <b>Técnica</b> para su habilidad especial. Si mantienes <b>Técnica</b>, Rocco posa y llena la barra dorada: al soltar, la técnica sale mucho más fuerte. Llevas dos espíritus, uno al frente y otro de apoyo, y <b>Cambiar</b> los intercambia en plena pelea con un golpe de entrada. Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte. Suben de nivel peleando y con los materiales que les das, y despiertan en Nv ${MRANK[1]}, ${MRANK[2]} y ${MRANK[3]}: en cada despertar eliges su camino (velocidad, ataque, rango o crítico) y cambia su diseño.</p>
   <div class="grid">${S.minions.map(card).join('')}${locked}</div>
   <h3>${esc(f.n)} · ${esc(ty.role)}</h3><p>${esc(ty.d)}</p>${bars}
   <div class="card detail"><div class="wname">Técnica: ${esc(ty.sp.n)}</div><p class="mut">${esc(ty.sp.d)} Se recarga en ${Math.round(ty.sp.cd * (1 - .05 * f.tier))} s.</p></div>
-  <h3>Despertares</h3><div class="treewrap" style="max-height:none"><div class="mtree" style="min-width:0;flex-wrap:wrap">${forms}</div></div>
+  <h3>Camino: ${camino} · ${MTIER[f.tier]} · daño ×${MMUL[f.tier]}</h3>
+  <h3>Atributos de ${esc(f.n)} · ${m.pts | 0} puntos</h3><p class="mut">Cada nivel da ${MPTS} puntos. Los despertares piden nivel y atributos, y el primer atributo de su camino pesa más.</p>${ptsH}
+  <h3>${f.children.length ? 'Próximo despertar: elige un camino' : 'Despertares'}</h3><div class="treewrap" style="max-height:none"><div class="mtree" style="min-width:0;flex-wrap:wrap">${forms}</div></div>
   <h3>Potenciar a ${esc(f.n)}</h3>${mats.length ? `<div class="mats">${mats.map(k => `<div class="mat"><span><span class="dot" style="background:${matCol(ITEMS[k].mat)}"></span>${esc(ITEMS[k].n)} ×${S.inv[k]}<br><span class="mut">+${mFeedXP(k)} exp</span></span><button class="btn" data-a="mfeed:${k}">Dar</button></div>`).join('')}</div>` : '<p class="mut">No tienes materiales para darle.</p>'}`;
 }
 function espAct(k, v) {
@@ -2617,10 +2711,12 @@ function espAct(k, v) {
   else if (k === 'mlead') { const old = S.mq, i = +v; if (!S.minions[i] || i === old) return; if (P.spCd !== undefined && S.minions[old]) { P.spCds = P.spCds || {}; P.spCds[MF[S.minions[old].f].type] = P.spCd; P.spCd = P.spCds[MF[S.minions[i].f].type] || 0; } S.mq = i; mSel = i; if (old >= 0 && S.minions[old]) S.mq2 = old; MIN = null; P.bar = 0; toast(MF[S.minions[S.mq].f].n + ' al frente'); }
   else if (k === 'msup') { const i = +v; if (!S.minions[i] || i === S.mq) return; S.mq2 = i; mSel = i; toast(MF[S.minions[i].f].n + ' queda de apoyo'); }
   else if (k === 'mfeed') mFeed(S.minions[mSel], v);
+  else if (k === 'mpt') { const m = S.minions[mSel], st = v.replace(/\d+$/, ''), mt = v.match(/\d+$/), n = mt ? +mt[0] : 1; if (!m || !RAMAS.includes(st) || (m.pts | 0) < n) return; m.st = m.st || { vel: 0, atq: 0, ran: 0, cri: 0 }; const was = mAwkReady(m).length; m.st[st] = (m.st[st] | 0) + n; m.pts -= n; sfx('mat'); if (mAwkReady(m).length > was) toast('¡' + MF[m.f].n + ' puede despertar!', 'evo'); }
+  else if (k === 'mawk') { const m = S.minions[mSel]; if (m && mCanAwk(m, v)) gAwaken(m, v); }
 }
 // ================= ajustes globales de la planilla =================
-const AJG = {"vida_enemigos":1,"ataque_enemigos":1,"vida_jefes":1,"ataque_jefes":1,"danio_espiritus":1,"mult_despertado":1.35,"mult_pleno":1.8,"nivel_despertado":10,"nivel_pleno":25};
-MMUL[1] = AJG.mult_despertado; MMUL[2] = AJG.mult_pleno; MRANK[1] = AJG.nivel_despertado; MRANK[2] = AJG.nivel_pleno;
+const AJG = {"vida_enemigos":1,"ataque_enemigos":1,"vida_jefes":1,"ataque_jefes":1,"danio_espiritus":1,"mult_despertado":1.35,"mult_pleno":1.8,"nivel_despertado":10,"nivel_pleno":25,"mult_supremo":2.3,"nivel_supremo":35};
+MMUL[1] = AJG.mult_despertado; MMUL[2] = AJG.mult_pleno; MRANK[1] = AJG.nivel_despertado; MRANK[2] = AJG.nivel_pleno; MMUL[3] = AJG.mult_supremo; MRANK[3] = AJG.nivel_supremo;
 { const _me = mkEnemy; mkEnemy = function (k, lvl, x, y) { const e = _me(k, lvl, x, y); e.hp = e.max = Math.max(1, Math.round(e.max * AJG.vida_enemigos)); e.atk *= AJG.ataque_enemigos; return e; }; }
 { const _mb = mkBoss; mkBoss = function (b, hx, hy) { const e = _mb(b, hx, hy); e.hp = e.max = Math.max(1, Math.round(e.max * AJG.vida_jefes)); e.atk *= AJG.ataque_jefes; return e; }; }
 // ================= pisos diseñados (herramientas/mapas.py) =================
@@ -2646,7 +2742,7 @@ const BTYPES = {
   fuente: { n: 'Fuente del Alba', act: 'Beber', d: 'Bebe de ella para recuperar toda tu vida. Cada fuente construida te da 4 de vida máxima.', cost: { gold: 120, madera: 2, piedra: 3 } },
   huerto: { n: 'Huerto', act: 'Cosechar', d: 'Cada 6 minutos de juego puedes cosechar materiales.', cost: { gold: 90, madera: 4, piedra: 1 } },
   torre: { n: 'Torre del vigía', act: 'Mirar', d: 'Desde arriba ves la región. Cada torre te da 5% más de experiencia.', cost: { gold: 160, madera: 3, piedra: 4 } },
-  taller: { n: 'Taller de forja', act: 'Forja', d: 'Aquí puedes fusionar armas. Cada taller baja 10% el costo de fusión.', cost: { gold: 200, madera: 3, piedra: 3 } },
+  taller: { n: 'Taller de entrenamiento', act: 'Entrenar', d: 'Los del pueblo entrenan contigo. Cada taller da 10% más experiencia a tus estilos.', cost: { gold: 200, madera: 3, piedra: 3 } },
 };
 const BSPOTS = []; // por pueblo: [[x, y, tipo]]
 const BLDAT = {}; // índice de baldosa ancla -> {ti, k}
@@ -3324,14 +3420,14 @@ function giveGift(id) {
 }
 function friendReward(n, m) {
   if (n.role === 'shop') { toast(n.n + ' ahora te hace un descuento y vende cosas nuevas', 'evo'); return; }
-  if (n.role === 'smith') { toast(n.n + ' te cobra menos por reparar', 'evo'); if (m === 10) addItem('colmillo', 2); return; }
+  if (n.role === 'smith') { toast(n.n + ' te regala materiales para tus estilos', 'evo'); addItem('afilar', 1); if (m === 10) addItem('colmillo', 2); return; }
   const it = m === 10 ? pick(DRARE[clamp(n.town + 1, 1, 5)]) : m === 6 ? 'elixir' : 'pocion'; addItem(it, m === 3 ? 2 : 1);
   setTimeout(() => dialog([{ n: n.n, t: m === 10 ? 'Eres de las personas más importantes para mí. Quiero que tengas esto: ' + ITEMS[it].n + '.' : 'Toma, ' + ITEMS[it].n + '. Para que te cuides allá afuera.' }]), 300);
 }
 function tabRegalo() {
   const n = GIFTN; if (!n) return '<p class="mut">Habla con alguien del pueblo para hacerle un regalo.</p>';
   const ks = Object.keys(S.inv).filter(k => S.inv[k] > 0 && !k.startsWith('plano_')), done = S.gday[n.id] === giftDay();
-  return `<h2>Regalo para ${esc(n.n)}</h2><p style="color:#ff7a9a;font-size:18px;letter-spacing:2px">${heartStr(n.id)}</p><p class="mut">${done ? 'Ya le diste un regalo hoy. Mañana puedes darle otro.' : 'Un regalo al día por persona. A cada uno le gustan cosas distintas: prueba y fíjate cómo reacciona.'} Con 3, 6 y 10 corazones te devuelve el cariño${n.role === 'shop' ? ' con descuentos y cosas nuevas en su tienda' : n.role === 'smith' ? ' con reparaciones más baratas' : ''}.</p>
+  return `<h2>Regalo para ${esc(n.n)}</h2><p style="color:#ff7a9a;font-size:18px;letter-spacing:2px">${heartStr(n.id)}</p><p class="mut">${done ? 'Ya le diste un regalo hoy. Mañana puedes darle otro.' : 'Un regalo al día por persona. A cada uno le gustan cosas distintas: prueba y fíjate cómo reacciona.'} Con 3, 6 y 10 corazones te devuelve el cariño${n.role === 'shop' ? ' con descuentos y cosas nuevas en su tienda' : n.role === 'smith' ? ' con materiales para tus estilos' : ''}.</p>
   <div class="mats">${ks.map(k => `<div class="mat"><span>${esc(ITEMS[k].n)} ×${S.inv[k]}</span><button class="btn" data-a="gift:${k}" ${done ? 'disabled' : ''}>Regalar</button></div>`).join('') || '<p class="mut">Tu bolsa está vacía.</p>'}</div>`;
 }
 XTABS.push({ k: 'regalo', n: 'Regalo', f: tabRegalo, when: () => !!GIFTN });
@@ -3620,6 +3716,565 @@ function doInstall() {
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; updInstallBtn(); });
 addEventListener('appinstalled', () => { installEvt = null; updInstallBtn(); toast('Destino Indomable quedó instalado. Ábrelo desde su ícono en tu pantalla de inicio', 'evo'); });
+// ================= estilos de lucha: Aliento del Alba y Órbita de Acero =================
+// Aliento del Alba: puños y patadas. La barra de Aliento se llena respirando (más rápido si te quedas
+// quieto) y con cada golpe que das; se vacía un poco cuando te pegan. Mientras más llena, más daño,
+// velocidad y defensa. Golpe cargado con 35 de aliento: Puño del Alba (luz, daño en área, te cura).
+// Órbita de Acero: una esfera que se lanza, atraviesa enemigos, vuelve a la mano y pega otra vez.
+// Cargada, se queda girando en el extremo y muele todo lo que toca. También deshace disparos enemigos.
+WANCH.aliento = [8, 8]; WANCH.orbita = [8, 8];
+TIERN.splice(0, TIERN.length, 'Inicial', 'Entrenada', 'Experta', 'Final');
+Object.assign(STN, { vel: 'Velocidad', ran: 'Rango', cri: 'Crítico' });
+const RAMAN = { vel: 'velocidad', atq: 'ataque', ran: 'rango', cri: 'crítico' }, RAMAC = { vel: '#6ff0ff', atq: '#ff7a4a', ran: '#9ef07a', cri: '#ffe14a' };
+// peso de cada atributo en el camino de la forma: el primero que elegiste pesa 1,2; el segundo 0,9; el tercero 0,6
+const brW = (n, k) => { let r = 0; if (n) TPL[n.i].path.forEach((b, j) => { if (RAMAS[b] === k) r += RPESO[j]; }); return r; };
+// atributos de rama de un estilo: velocidad acorta la espera, rango alarga el alcance, crítico da más críticos
+const velMul = w => 1 + (w.s.vel || 0) * .008 + .07 * brW(WEAP[w.id], 'vel');
+const ranPx = w => (w.s.ran || 0) * .15 + 3 * brW(WEAP[w.id], 'ran');
+ITEMS.polvo.n = 'Té de jengibre'; ITEMS.polvo.d = 'Llena al instante tu barra de Aliento (cuando el Maestro Tadeo ya te enseñó a respirar).';
+const ESTN = { aliento: 'Aliento del Alba', orbita: 'Órbita de Acero' };
+const sty = () => (S && S.styl) || {};
+const alOn = () => !!sty().aliento;
+const hasSty = t => !!(S && S.weapons.some(w => WEAP[w.id] && WEAP[w.id].type === t));
+const wTier = t => { const w = S && S.weapons.find(x => WEAP[x.id] && WEAP[x.id].type === t); return w ? WEAP[w.id].tier : 0; };
+const alK = () => alOn() ? clamp((P.al || 0) / 100, 0, 1) : 0;
+const alDmg = () => 1 + alK() * (.15 + .05 * wTier('aliento'));
+const alSpd = () => 1 + alK() * (.12 + .03 * wTier('aliento'));
+const alDef = () => 1 - alK() * (.1 + .03 * wTier('aliento'));
+// qué mejora cada forma del árbol, además del ataque y los elementos que suma
+const pc = x => Math.round(x) + '%';
+function ramaTxt(n) {
+  const v = brW(n, 'vel'), a = brW(n, 'atq'), r = brW(n, 'ran'), c = brW(n, 'cri'), out = [];
+  if (v) out.push(`golpeas ${pc(7 * v)} más seguido y tus golpes rápidos pegan ${pc(10 * v)} más`);
+  if (a) out.push(`tus golpes cargados (${n.type === 'aliento' ? 'Puño del Alba y patada giratoria' : 'la esfera girando'}) pegan ${pc(25 * a)} más`);
+  if (r) out.push(`${n.type === 'aliento' ? '+' + Math.round(3 * r) + ' px de alcance en los puños' : '+' + Math.round(15 * r) + ' px de alcance para la esfera'} y ${pc(12 * r)} más daño a enemigos lejanos`);
+  if (c) out.push(`${pc(5 * c)} más probabilidad de crítico y críticos ${pc(30 * c)} más fuertes`);
+  return out;
+}
+function tierTxt(n) {
+  const t = n.tier, p = TPL[n.i].path; let r;
+  if (!p.length) r = 'Forma inicial. Desde aquí eliges uno de cuatro atributos: velocidad, ataque, rango o crítico. Cada forma se abre otra vez en cuatro, y cada camino termina en su propia forma final.';
+  else r = 'Camino: ' + p.map(b => RAMAN[RAMAS[b]]).join(' + ') + '. Con esta forma ' + ramaTxt(n).join('; ') + '.' + (t < 3 ? ' Se abre en cuatro formas más, una por atributo.' : ' Es una forma final.');
+  if (n.type === 'aliento') r += ` Con el aliento lleno: +${Math.round((.15 + .05 * t) * 100)}% de daño, +${Math.round((.12 + .03 * t) * 100)}% de velocidad y ${Math.round((.1 + .03 * t) * 100)}% menos daño recibido.`;
+  return `<p class="mut">${r}</p>`;
+}
+// ---------- migración: las armas de una partida anterior pasan a ser el Aliento del Alba ----------
+const VIEJO_T = [0, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 4]; // altura de cada forma en el árbol anterior (14 formas)
+// una forma del árbol anterior pasa al camino de puro ataque, a la misma altura (como mucho la forma final)
+function formaNueva(tipo, idViejo) { const i = clamp(+((String(idViejo).match(/(\d+)$/) || [0, 0])[1]) || 0, 0, 13), t = Math.min(3, VIEJO_T[i]); return tipo + pathIdx(Array(t).fill(1)); }
+function migrarEstilos(s) {
+  let ws = Array.isArray(s.weapons) ? s.weapons.filter(w => w && typeof w.id === 'string') : [];
+  ws = ws.map(w => { const m = w.id.match(/^(aliento|orbita)(\d+)$/); if (!m || w.v2) return w; return Object.assign({}, w, { id: formaNueva(m[1], w.id), v2: 1, lvl: Math.min(w.lvl | 0 || 1, 10) }); });
+  for (const w of ws) if (w.s) for (const k of ['vel', 'ran', 'cri']) w.s[k] = w.s[k] | 0;
+  if (ws.every(w => WEAP[w.id])) return ws;
+  const eqW = ws[clamp(s.eq | 0, 0, Math.max(0, ws.length - 1))];
+  let keep = ws.filter(w => WEAP[w.id]);
+  const old = ws.filter(w => !WEAP[w.id]);
+  if (!keep.some(w => WEAP[w.id].type === 'aliento')) {
+    const base = eqW && !WEAP[eqW.id] ? eqW : old.slice().sort((a, b) => ((+b.id.match(/\d+$/) || 0) - (+a.id.match(/\d+$/) || 0)) || (b.lvl - a.lvl))[0];
+    keep.unshift({ id: formaNueva('aliento', base.id), v2: 1, lvl: Math.min(base.lvl | 0 || 1, 10), xp: +base.xp || 0, pm: base.pm | 0, dur: 999, s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0, vel: 0, ran: 0, cri: 0 }, base.s) });
+  }
+  s.gold = (s.gold | 0) + Math.max(0, old.length - 1) * 150;
+  s.styl = Object.assign({}, s.styl, { aliento: 1 }); s.styMig = old.length; s.eq = 0;
+  for (const w of keep) s.seen = Object.assign({}, s.seen, { [w.id]: 1 });
+  return keep;
+}
+XSAN.push(s => {
+  if (!s.styl || typeof s.styl !== 'object') s.styl = {};
+  s.styl = { aliento: s.styl.aliento ? 1 : 0, orbita: s.styl.orbita ? 1 : 0 };
+  // un estilo de cada tipo como máximo; la órbita solo si Valka ya la enseñó
+  const vistos = new Set(); s.weapons = s.weapons.filter(w => { const t = WEAP[w.id].type; if (vistos.has(t) || (t === 'orbita' && !s.styl.orbita)) return false; vistos.add(t); return true; });
+  if (!s.weapons.length) s.weapons = [newWeapon('aliento0')];
+  s.eq = clamp(s.eq | 0, 0, s.weapons.length - 1);
+  for (const w of s.weapons) w.dur = MAXDUR[WEAP[w.id].tier];
+});
+{ const _nw = newWeapon; newWeapon = function (id) { const w = _nw(id); w.v2 = 1; return w; }; }
+// ---------- sin desgaste: los estilos no se rompen ----------
+wearW = function (w) { if (w && WEAP[w.id]) w.dur = MAXDUR[WEAP[w.id].tier]; };
+// el Taller de cada pueblo ahora es un lugar de entrenamiento: más experiencia para tus estilos
+{ const _ax = addWXP; addWXP = function (w, a) { _ax(w, a * (1 + .1 * builtCount('taller'))); }; }
+// ---------- daño, defensa y aliento ----------
+{ const _he = hitEnemy; hitEnemy = function (e, w, ang, mult = 1, noFx = false, fc = false, kbm = 1, big = 0) {
+  const n = w && WEAP[w.id], tp = n ? n.type : null;
+  if (!n) { _he(e, w, ang, mult, noFx, fc, kbm, big); return; }
+  const wt = WTYPES[tp], bv = brW(n, 'vel'), ba = brW(n, 'atq'), br = brW(n, 'ran'), bc = brW(n, 'cri');
+  if (tp === 'aliento') mult *= alDmg();
+  if (bv && big < 2) mult *= 1 + .1 * bv;
+  if (ba && big >= 2) mult *= 1 + .25 * ba;
+  if (br && dist(P.x, P.y, e.x, e.y) > 22) mult *= 1 + .12 * br;
+  const c0 = wt.crit, crit = fc || rnd() < (c0 || .08) + gearStat('crit') / 100 + (w.s.cri || 0) * .003 + .05 * bc;
+  if (crit) mult *= 1 + (w.s.cri || 0) * .004 + .3 * bc;
+  const h0 = e.hp; wt.crit = -1; try { _he(e, w, ang, mult, noFx, crit, kbm, big); } finally { wt.crit = c0; }
+  if (e.hp < h0 && tp === 'aliento' && alOn() && !noFx && !w.tmp) P.al = Math.min(100, (P.al || 0) + WTYPES.aliento.alGolpe);
+}; }
+{ const _hp = hurtPlayer; hurtPlayer = function (dmg, fx, fy) {
+  const h0 = S.hp; _hp(dmg * alDef(), fx, fy);
+  if (S.hp < h0 && alOn()) { const was = P.al || 0; P.al = Math.max(0, was - 22); if (was >= 45 && P.al < 45) word(P.x, P.y - 34, 'SIN AIRE', '#ffcf8a', 1.1); }
+}; }
+{ const _ui = useItem; useItem = function (id, w) {
+  if (id === 'polvo') { if (!S.inv.polvo) return; if (!alOn()) { toast('Primero aprende a respirar con el Maestro Tadeo, en Alba'); return; } P.al = 100; S.inv.polvo--; if (!S.inv.polvo) delete S.inv.polvo; sfx('heal'); ringFx(P.x, P.y - 9, '#ffe9a0', 20, .35); toast('Tu aliento se llena por completo'); return; }
+  _ui(id, w);
+}; }
+// ---------- ataques ----------
+let BALL = null;
+function apuntar(rango) {
+  let tgt = null, best = rango; const all = boss ? enemies.concat([boss]) : enemies;
+  for (const e of all) { if (e.hp <= 0 || e.dead) continue; const d = dist(P.x, P.y - 6, e.x, e.y - e.r * .8 - (e.z || 0)); if (d < best) { best = d; tgt = e; } }
+  if (tgt) P.ang = Math.atan2(tgt.y - tgt.r * .8 - (tgt.z || 0) - (P.y - 6), tgt.x - P.x);
+  setDir(); return tgt;
+}
+{ const _atk = attack; attack = function (chg) {
+  const w = W(), n = node(w);
+  if (n.type === 'orbita') { if (BALL) { P.buf = .25; return; } lanzarOrbita(w, chg); return; }
+  if (n.type === 'aliento' && chg && alOn() && (P.al || 0) >= WTYPES.aliento.alCarga) { punoAlba(w); return; }
+  const wt = WTYPES[n.type], r0 = wt.reach, a0 = wt.arc;
+  if (n.type === 'aliento') { wt.reach = r0 + ranPx(w); wt.arc = a0 * (1 + (w.s.ran || 0) * .004); }
+  try { _atk(chg); } finally { wt.reach = r0; wt.arc = a0; }
+  P.cd /= velMul(w);
+}; }
+function lanzarOrbita(w, chg) {
+  const n = node(w), wt = WTYPES.orbita, col = wColor(w); apuntar(170);
+  let m = 1, fc = false, kbm = 1, big = 0;
+  if (chg) { m = 1.5 * (1 + .15 * skR('gir')); kbm = 1.4; big = 2; word(P.x, P.y - 30, 'GIRO', '#e6edf3', 1.1); }
+  if (P.ctr > 0) { m *= 2.5; fc = true; P.ctr = 0; big = 2; word(P.x, P.y - 30, 'CONTRA', '#ffe14a', 1.4); }
+  P.lastA = T; P.combo = 0; P.cd = wt.cd * (domEl(w) === 'v' ? .88 : 1) / velMul(w);
+  CO.swId++; P.swing = { t: 0, dur: .2, ang: P.ang, type: 'orbita', col, big };
+  sfx(chg ? 'heavy' : 'swing');
+  const t = n.tier, ca = Math.cos(P.ang), sa = Math.sin(P.ang);
+  const vm = velMul(w);
+  BALL = { x: P.x + ca * 6, y: P.y - 8 + sa * 5, x0: P.x + ca * 6, y0: P.y - 8 + sa * 5, a: P.ang, R: (wt.alcance + (w.s.ran || 0) * .8 + 15 * brW(n, 'ran')) * (chg ? 1.3 : 1), t: 0, ph: 'ida', hit: new Set(), m, fc, kbm, big, chg,
+    r: 4 + ((w.s.ran || 0) >= 30 ? 1 : 0) + (brW(n, 'atq') >= 1.5 ? 1 : 0), w, col, giro: wt.giro * (1 + .1 * t), tick: 0, rot: 0, v: 0, trail: [], ida: wt.vel / vm, vm };
+}
+function bolaGolpe(e, mult, gdBig) {
+  const B = BALL; const a = B.ph === 'vuelta' ? Math.atan2(P.y - B.y, P.x - B.x) + Math.PI : B.ph === 'giro' ? Math.atan2(e.y - B.y, e.x - B.x) : B.a;
+  hitEnemy(e, B.w, a, B.m * mult, B.ph === 'giro', B.fc, B.kbm, gdBig);
+}
+function updBall(dt) {
+  const B = BALL; if (!B) return;
+  if (!S || P.dead || dist(B.x, B.y, P.x, P.y) > 420) { BALL = null; return; }
+  B.t += dt; B.rot += dt * (B.ph === 'giro' ? 40 : 22);
+  B.trail.unshift([B.x, B.y]); if (B.trail.length > 6) B.trail.pop();
+  if (B.ph === 'ida') {
+    const p = Math.min(1, B.t / B.ida), k = 1 - (1 - p) * (1 - p), d = B.R * k;
+    const nx = B.x0 + Math.cos(B.a) * d, ny = B.y0 + Math.sin(B.a) * d * .9;
+    const tx = Math.floor(nx / 16), ty = Math.floor((ny + 8) / 16), g = inb(tx, ty) ? G[idx(tx, ty)] : 0;
+    if (solidT(tx, ty) && g !== 4 && g !== 12 && O[idx(tx, ty)] !== 21 && O[idx(tx, ty)] !== 26) { B.ph = 'vuelta'; B.t = 0; B.hit = new Set(); B.v = 120; sfx('block'); burst(B.x, B.y, '#c8d0d8', 6, 50); }
+    else { B.x = nx; B.y = ny; }
+    if (B.ph === 'ida' && p >= 1) { if (B.chg) { B.ph = 'giro'; B.t = 0; sfx('magic'); ringFx(B.x, B.y, '#e6edf3', 14, .3); } else { B.ph = 'vuelta'; B.t = 0; B.hit = new Set(); B.v = 60; } }
+  } else if (B.ph === 'giro') {
+    B.tick -= dt; if (B.tick <= 0) { B.tick = .13; B.hit = new Set(); if (!PERF.eco) for (let i = 0; i < 3; i++) { const a = rnd() * TAU; parts.push({ x: B.x + Math.cos(a) * 6, y: B.y + Math.sin(a) * 6, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, life: .2, max: .2, col: rnd() < .5 ? '#ffffff' : B.col, sz: 1, g: 0 }); } }
+    if (B.t >= B.giro) { B.ph = 'vuelta'; B.t = 0; B.hit = new Set(); B.v = 80; }
+  } else {
+    B.v = Math.min(430 * B.vm, B.v + dt * 900 * B.vm); const tx = P.x, ty = P.y - 8, dd = dist(B.x, B.y, tx, ty);
+    if (dd < 9 || B.t > 2.2) { BALL = null; sfx('ui'); burst(P.x, P.y - 9, '#c8d0d8', 4, 30); return; }
+    B.x += (tx - B.x) / dd * B.v * dt; B.y += (ty - B.y) / dd * B.v * dt;
+  }
+  // golpes: atraviesa a todos; al girar pega varias veces
+  const rr = B.r + (B.ph === 'giro' ? 6 : 0), all = boss ? enemies.concat([boss]) : enemies;
+  for (const e of all) {
+    if (e.hp <= 0 || e.dead || B.hit.has(e)) continue;
+    if (dist(B.x, B.y, e.x, e.y - e.r * .8 - (e.z || 0)) < rr + e.r) { B.hit.add(e); bolaGolpe(e, B.ph === 'giro' ? .42 : B.ph === 'vuelta' ? .8 : 1, B.ph === 'giro' ? 0 : B.big); if (B.ph !== 'giro') hitStop(.02); }
+  }
+  // deshace los disparos enemigos que toca
+  for (const p of projs) if (p.owner === 'e' && p.life > 0 && dist(p.x, p.y, B.x, B.y) < rr + p.r + 2) { p.life = 0; burst(p.x, p.y, '#e6edf3', 4, 40); }
+  gBarrels(B.x, B.y + 6, rr + 4);
+}
+function punoAlba(w) {
+  const n = node(w), wt = WTYPES.aliento; P.al -= wt.alCarga; apuntar(wt.reach + 46);
+  let m = 2.6 * (1 + .12 * n.tier) * (1 + .15 * skR('gir')), fc = false;
+  if (P.ctr > 0) { m *= 2; fc = true; P.ctr = 0; word(P.x, P.y - 30, 'CONTRA', '#ffe14a', 1.4); }
+  P.lastA = T; P.combo = 0; P.cd = wt.cd * 1.7 / velMul(w);
+  CO.swId++; P.swing = { t: 0, dur: .34, ang: P.ang, type: 'aliento', col: '#ffe9a0', big: 2, alba: 1 };
+  const ca = Math.cos(P.ang), sa = Math.sin(P.ang), cx = P.x + ca * 18, cy = P.y - 6 + sa * 14, rad = 24 + 2 * n.tier + ranPx(w) * 1.5;
+  const hi = Math.max(...ELS.map(k => w.s[k] || 0));
+  const wl = Object.assign({}, w, { s: Object.assign({}, w.s, { l: hi + 25 }), tmp: 1 }); // la luz del alba manda en este golpe
+  let k = 0; const all = boss ? enemies.concat([boss]) : enemies;
+  for (const e of all) { if (e.hp <= 0 || e.dead) continue; const ey = e.y - e.r * .8 - (e.z || 0); if (dist(cx, cy, e.x, ey) < rad + e.r || (dist(P.x, P.y - 6, e.x, ey) < wt.reach + e.r + 4 && Math.abs(angDiff(Math.atan2(ey - P.y + 6, e.x - P.x), P.ang)) < 1)) { hitEnemy(e, wl, Math.atan2(ey - P.y + 6, e.x - P.x), m, false, fc, 2.2, 2); k++; } }
+  if (k) { addWXP(w, 2 * k); S.hp = Math.min(maxHp(), S.hp + 2 + n.tier * 2 + k); hitStop(.09); }
+  word(cx, cy - 18, 'ALBA!', '#ffe9a0', 1.6); sfx('crit'); shake = Math.max(shake, .28); FLASH = Math.max(FLASH, .22);
+  ringFx(cx, cy, '#ffe9a0', rad, .35); ringFx(cx, cy, '#ffffff', rad * .6, .25); burst(cx, cy, '#fff1b8', 22, 110);
+  gBarrels(cx, cy + 4, rad);
+}
+// ---------- cada cuadro: aliento, esfera, cambio de estilo, maestros ----------
+function cambiarEstilo() {
+  if (S.weapons.length < 2) { toast(alOn() || hasSty('aliento') ? 'Aprende la Órbita de Acero con Valka, en Alba, para cambiar de estilo' : 'Todavía no conoces otro estilo'); return; }
+  S.eq = (S.eq + 1) % S.weapons.length; menuW = S.eq; P.chg = 0; P.held = 0; P.combo = 0;
+  const n = node(W()); word(P.x, P.y - 34, n.type === 'orbita' ? 'ACERO' : 'ALIENTO', n.type === 'orbita' ? '#c8d0d8' : '#ffe9a0', 1.2); sfx('ui');
+  toast(ESTN[n.type] + ' · ' + n.name);
+}
+function updEstilos(dt) {
+  if (!S) return;
+  if (S.styMig) { const n = S.styMig; S.styMig = 0; setTimeout(() => toast('Rocco dejó atrás sus ' + (n > 1 ? n + ' armas' : 'armas') + ': ahora pelea con el Aliento del Alba, con la misma forma y nivel. Valka, en Alba, enseña la Órbita de Acero', 'evo'), 1500); }
+  if (input.sx) { input.sx = false; if (!paused && !P.dead) cambiarEstilo(); }
+  if (alOn() && !P.dead) {
+    const wt = WTYPES.aliento, t = wTier('aliento'), was = P.al || 0;
+    const wa = S.weapons.find(x => WEAP[x.id].type === 'aliento'), vb = wa ? (wa.s.vel || 0) * .05 : 0;
+    P.al = Math.min(100, was + dt * (wt.alRitmo + 2 * t + vb + (P.moving || P.swing ? 0 : wt.alQuieto)) * (P.hurt > 0 ? 0 : 1));
+    if (was < 100 && P.al >= 100) { ringFx(P.x, P.y - 9, '#ffe9a0', 18, .3); }
+    if (P.al > 70 && !PERF.eco && rnd() < dt * 8) parts.push({ x: P.x + (rnd() - .5) * 10, y: P.y - 2 - rnd() * 14, vx: 0, vy: -16, life: .5, max: .5, col: rnd() < .5 ? '#ffe9a0' : '#fff6d8', sz: 1, g: 0 });
+  } else P.al = 0;
+  if (BALL && !paused) updBall(dt);
+  if (BALL) P.cd = Math.max(P.cd, .05);
+  if (!npcs.some(n => n.id === 'tadeo')) addTownsfolk();
+}
+function drawEstilos() {
+  if (!S) return;
+  const k = alK();
+  if (k > .45 && !P.dead && P.roll <= 0) { // ondas doradas de respiración a los pies
+    const ga = ctx.globalAlpha;
+    for (let i = 0; i < 2; i++) { const ph = (T * .9 + i * .5) % 1, r = 5 + ph * 10; ctx.globalAlpha = ga * (1 - ph) * (k - .3); for (let a = 0; a < TAU; a += .35) R(P.x + Math.cos(a + T) * r, P.y - 1 + Math.sin(a + T) * r * .45, 1, 1, i ? '#fff6d8' : '#ffd27a'); }
+    ctx.globalAlpha = ga;
+  }
+  const B = BALL;
+  if (B) {
+    const ga = ctx.globalAlpha;
+    B.trail.forEach(([x, y], i) => { ctx.globalAlpha = ga * (.5 - i * .08); pell(x, y, Math.max(1, B.r - 1 - (i >> 1)), Math.max(1, B.r - 1 - (i >> 1)), i < 2 ? B.col : '#9aa4b0'); });
+    ctx.globalAlpha = ga * .3; R(B.x - B.r + 1, B.y + 9, B.r * 2 - 1, 1, '#000'); ctx.globalAlpha = ga;
+    drawBola(B.x, B.y, B.r, B.rot, B.col, B.ph === 'giro');
+    if (B.ph === 'giro') { ctx.globalAlpha = ga * .6; for (let i = 0; i < 3; i++) { const a = B.rot * .3 + i * TAU / 3; for (let j = 0; j < 5; j++) R(B.x + Math.cos(a + j * .18) * (B.r + 6), B.y + Math.sin(a + j * .18) * (B.r + 6) * .8, 1, 1, j < 2 ? '#ffffff' : B.col); } ctx.globalAlpha = ga; }
+    LIGHTS.push([B.x, B.y, 16]);
+  }
+  drawMaestrosFx();
+}
+// esfera de acero con dos surcos que giran (y su brillo)
+function drawBola(x, y, r, rot, col, big) {
+  x = Math.round(x); y = Math.round(y); if (big) r += 1;
+  pell(x, y, r, r, '#4a5260'); pell(x, y, r - 1, r - 1, '#8a94a4'); pell(x - 1, y - 1, Math.max(1, r - 2), Math.max(1, r - 2), '#c8d0dc');
+  for (let i = 0; i < 2; i++) { const a = rot + i * Math.PI; const cx = Math.cos(a) * (r - 1.5); for (let yy = -r + 1; yy <= r - 1; yy++) R(x + cx * Math.sqrt(1 - (yy * yy) / (r * r)), y + yy, 1, 1, col && col !== '#e6edf3' ? col : '#5a6270'); }
+  R(x - Math.ceil(r / 2), y - Math.ceil(r / 2), 2, 1, '#ffffff'); R(x - Math.ceil(r / 2), y - Math.ceil(r / 2) + 1, 1, 1, '#ffffff');
+}
+// ---------- dibujo en la mano, golpes e iconos ----------
+{ const _dh = drawHeld; drawHeld = function (w, x, y, Q = P) {
+  const n = WEAP[w.id]; if (!n) return;
+  if (n.type !== 'aliento' && n.type !== 'orbita') { _dh(w, x, y, Q); return; }
+  const dir = Q.dir, hx = dir === 0 ? x + 4 : dir === 3 ? x - 4 : dir === 1 ? x - 2 : x + 2, hy = y - 7 - ((Q.fr === 1 || Q.fr === 3) ? 1 : 0);
+  if (n.type === 'aliento') { R(hx - 1, hy - 1, 3, 3, '#f4ead8'); R(hx - 1, hy, 3, 1, wColor(w) === '#e6edf3' ? '#d8a860' : wColor(w)); if (Q === P && alK() > .6 && (T * 6 | 0) % 2) R(hx, hy - 2, 1, 1, '#ffe9a0'); return; }
+  if (Q === P && BALL) return;
+  drawBola(hx, hy - 1, 3, T * 2, wColor(w), false);
+}; }
+{ const _ds = drawSwing; drawSwing = function (sw, cx, cy, w = W()) {
+  if (sw.type === 'orbita') { const p = sw.t / sw.dur, ca = Math.cos(sw.ang), sa = Math.sin(sw.ang); ctx.globalAlpha = 1 - p; for (let r = 4; r < 4 + 12 * p; r += 2) R(cx + ca * r - sa * 3, cy + sa * r + ca * 3, 1, 1, '#c8d0d8'); ctx.globalAlpha = 1; return; }
+  if (sw.type !== 'aliento') { _ds(sw, cx, cy, w); return; }
+  const p = sw.t / sw.dur, n = WEAP[w.id] || { tier: 0 }, wrap = sw.col && sw.col.length === 7 ? sw.col : '#d8a860';
+  if (sw.spin) { // patada giratoria
+    const rad = 18 + n.tier, a0 = sw.ang, aEnd = a0 + TAU * 1.1 * (1 - Math.pow(1 - p, 2)), aS = Math.max(a0, aEnd - TAU * .6);
+    ctx.globalAlpha = 1 - p * .4; for (let a = aS; a <= aEnd; a += .06) { const t = (a - aS) / (aEnd - aS + .001); for (let r = rad - 3; r <= rad; r++) R(cx + Math.cos(a) * r, cy + Math.sin(a) * r * .8, 1, 1, t > .8 ? '#ffffff' : wrap); }
+    ctx.globalAlpha = 1; R(cx + Math.cos(aEnd) * rad - 2, cy + Math.sin(aEnd) * rad * .8 - 2, 4, 3, '#ece4d4'); return;
+  }
+  const big = sw.alba ? 1 : 0, ext = 3 + (9 + big * 5) * Math.sin(Math.min(1, p * 1.6) * Math.PI / 2) * (p > .7 ? (1 - p) / .3 : 1), ca = Math.cos(sw.ang), sa = Math.sin(sw.ang);
+  const fx = cx + ca * ext, fy = cy + sa * ext * .85, s = 4 + big * 3;
+  ctx.globalAlpha = .6 * (1 - p); for (let k = 0; k < 4; k++) { const o = (k - 1.5) * 2; R(fx - ca * (6 + k * 3) - sa * o, fy - sa * (6 + k * 3) + ca * o, 2, 1, big ? '#ffe9a0' : '#ffffff'); } ctx.globalAlpha = 1;
+  if (big) { ctx.globalAlpha = .35 * (1 - p); pell(fx, fy, 10, 9, '#ffe9a0'); ctx.globalAlpha = 1; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * 4; R(fx + Math.cos(a) * (9 + p * 8), fy + Math.sin(a) * (8 + p * 6), 1, 1, '#fff6d8'); } }
+  for (let r = 1; r < ext - 1; r++) R(cx + ca * r - (sa > .5 ? 1 : 0), cy + sa * r * .85, 2, 2, '#5c3c88'); // brazo
+  R(fx - s / 2, fy - s / 2, s, s, '#f4ead8'); R(fx - s / 2, fy - s / 2, s, 1, '#ffffff'); R(fx - s / 2, fy + s / 2 - 1, s, 1, '#c8a880'); R(fx - s / 2, fy - 1, s, 1, big ? '#ffd27a' : wrap);
+}; }
+// colores de cada forma: el primer atributo del camino da el color principal, el último el de acento
+function estCols(n) { const p = TPL[n.i].path; if (!p.length) return ['#c8ccd2', '#e6edf3']; return [shade(RAMAC[RAMAS[p[0]]], -.15), RAMAC[RAMAS[p[p.length - 1]]]]; }
+{ const _ws = wSprite; wSprite = function (id) {
+  const n = WEAP[id]; if (!n || (n.type !== 'aliento' && n.type !== 'orbita')) return _ws(id);
+  if (WSC[id]) return WSC[id];
+  const c = mk(16, 16), q = painter(c, 950 + n.i + (n.type === 'orbita' ? 20 : 0)), t = n.tier, [mc, ac] = estCols(n), lt = shade(mc, .4);
+  if (n.type === 'aliento') {
+    if (t >= 2) { for (let a = 0; a < TAU; a += .2) q.p(8 + Math.cos(a) * 7, 8 + Math.sin(a) * 6, a < Math.PI ? ac : mc); }
+    if (t >= 3) for (const [x, y] of [[1, 1], [14, 2], [2, 14], [14, 13]]) q.p(x, y, '#ffffff');
+    q.rect(4, 5, 8, 7, '#e8c8a0'); for (let i = 0; i < 4; i++) { q.rect(4 + i * 2, 3, 2, 3, '#f0d0a8'); q.p(4 + i * 2, 3, '#f8e4cc'); if (i) q.rect(4 + i * 2, 4, 1, 2, '#c89868'); } q.rect(3, 7, 2, 3, '#e8c8a0'); q.rect(5, 8, 5, 1, '#c89868'); q.rect(4, 6, 8, 1, '#d8b088');
+    q.rect(5, 11, 6, 3, t === 0 ? '#ece4d4' : mc); q.rect(5, 12, 6, 1, t === 0 ? '#c8bca8' : shade(mc, -.3)); q.p(4, 9, '#c89868'); q.p(11, 8, '#c89868');
+    if (t >= 1) { q.p(6, 6, lt); q.p(9, 6, lt); }
+  } else {
+    if (t >= 3) for (let a = 0; a < TAU; a += .25) q.p(8 + Math.cos(a) * 7, 8 + Math.sin(a) * 7, ac);
+    q.ell(8, 8, 5, 5, '#4a5260'); q.ell(8, 8, 4, 4, '#8a94a4'); q.ell(7, 7, 3, 3, '#c8d0dc');
+    for (let y = 4; y <= 12; y++) { q.p(6 + (y > 8 ? 1 : 0), y, t === 0 ? '#5a6270' : mc); q.p(10 - (y > 8 ? 1 : 0), y, t === 0 ? '#5a6270' : mc); }
+    q.p(6, 5, '#ffffff'); q.p(5, 6, '#ffffff'); if (t >= 2) { q.p(3, 8, ac); q.p(13, 8, ac); } if (t >= 3) { q.p(8, 1, '#ffffff'); q.p(14, 3, '#ffffff'); }
+  }
+  WSC[id] = c; return c;
+}; }
+// ---------- menú de estilos ----------
+function wCardS(w, i) {
+  const n = node(w), mx = TMAXL[n.tier], dom = domEl(w), ready = evoReady(w).length;
+  return `<div class="card${i === S.eq ? ' eq' : ''}${i === menuW ? ' sel' : ''}"><div class="wname"><img class="wico" src="${wURL(w.id)}" alt="">${esc(ESTN[n.type])}</div><div class="mut">${esc(n.name)} · ${TIERN[n.tier]}${i === S.eq ? ' · en uso' : ''}</div>
+  <div class="stat"><span>Nivel ${w.lvl}/${mx}</span><div class="bar"><i style="width:${w.lvl >= mx ? 100 : w.xp / wNeed(w) * 100}%;background:#ffcf4a"></i></div><span>${w.pm} PM</span></div>${statRows(w)}
+  <div class="mut">Efecto: ${dom ? esc(EFX[dom]) : 'ninguno (llega a 20 en un elemento)'}${ready ? ' · <b style="color:#7de38f">puede evolucionar</b>' : ''}</div>
+  <div class="btns">${i !== S.eq ? `<button class="btn" data-a="eq:${i}">Usar</button>` : ''}${i !== menuW ? `<button class="btn sec" data-a="sel:${i}">Mejorar este</button>` : ''}<button class="btn sec" data-a="tree:${i}">Ver en el árbol</button></div></div>`;
+}
+wCard = wCardS;
+tabArmas = function () {
+  const w = S.weapons[menuW], mats = Object.keys(S.inv).filter(k => ITEMS[k].mat);
+  const falta = [];
+  if (!alOn()) falta.push('<div class="card" style="opacity:.8"><div class="wname">Aliento del Alba</div><div class="mut">El Maestro Tadeo, en Alba, te enseña a respirar: tus puños se vuelven más fuertes, rápidos y resistentes.</div></div>');
+  if (!hasSty('orbita')) falta.push(`<div class="card" style="opacity:.8"><div class="wname"><img class="wico" src="${wURL('orbita0')}" alt="" style="filter:brightness(.4)">Órbita de Acero</div><div class="mut">Valka la Lanzadora, en Alba, te enseña a lanzar la esfera de acero.</div></div>`);
+  return `<h2>Tus estilos</h2><p class="mut">Rocco no usa armas: pelea con estilos. Cada estilo sube de nivel al golpear, y cada nivel da 1 punto de mejora (PM) para repartir en velocidad, ataque, rango o crítico. Con nivel y atributos suficientes evoluciona: cada forma se abre en cuatro, una por atributo, hasta 64 formas finales. Cambia de estilo con el botón Estilo, tocando su nombre arriba a la izquierda, con la tecla X o aquí.${alOn() ? ' Tu aliento: ' + Math.round(P.al || 0) + ' de 100.' : ''}</p>
+  <div class="grid">${S.weapons.map(wCard).join('')}${falta.join('')}</div>
+  <h3>Repartir puntos en ${esc(ESTN[node(w).type])} · ${w.pm} PM disponibles</h3>
+  <p class="mut">Cada punto de mejora suma ${PMSTAT} al atributo que elijas, hasta ${TCAP[node(w).tier]} en esta forma. Las evoluciones piden estos atributos.</p>
+  <div class="mats">${RAMAS.map(k => `<div class="mat"><span><span class="dot" style="background:${RAMAC[k]}"></span>${STN[k]} ${w.s[k] || 0}<br><span class="mut">${esc(ATRD[k])}</span></span><button class="btn" data-a="pt:${k}" ${w.pm < 1 || (w.s[k] || 0) >= TCAP[node(w).tier] ? 'disabled' : ''}>+${PMSTAT}</button></div>`).join('')}</div>
+  <h3>Fundir materiales en ${esc(ESTN[node(w).type])}</h3><p class="mut">Los materiales suman elementos (fuego, hielo, rayo, viento, luz): dan efectos y daño elemental, y no gastan puntos.</p>
+  ${mats.length ? `<div class="mats">${mats.map(k => `<div class="mat"><span><span class="dot" style="background:${matCol(ITEMS[k].mat)}"></span>${esc(ITEMS[k].n)} ×${S.inv[k]}<br><span class="mut">${matDesc(ITEMS[k].mat)}</span></span><button class="btn" data-a="mat:${k}">Fundir</button></div>`).join('')}</div>` : '<p class="mut">No tienes materiales. Los sueltan algunos enemigos, salen de cofres y de mazmorras, y Tobin vende los básicos.</p>'}
+  <h3>Evoluciones posibles de ${esc(node(w).name)}</h3><div class="grid">${evoBox(w)}</div>`;
+};
+tabForja = function () { return '<h2>Entrenamiento</h2><p>Aquí entrenan contigo los del pueblo: cada Taller construido da 10% más experiencia a tus estilos.</p><p class="mut">Tus estilos no se funden ni se desgastan. Mejóralos con materiales en Menú, Estilos, y hazlos evolucionar en el Árbol.</p>'; };
+shopWhere = function (t) { return t === 'orbita' ? 'Valka la Lanzadora la enseña en Alba.' : 'El Maestro Tadeo lo enseña en Alba.'; };
+// tocar el arma en el HUD cambia de estilo
+{ const hw = $('hW'); if (hw) { hw.style.pointerEvents = 'auto'; hw.style.cursor = 'pointer'; hw.addEventListener('pointerdown', e => { e.preventDefault(); if (started && !dlgOpen && !menuOpen) input.sx = true; }); } }
+
+// ---------- puntos de atributo y fundir sin gastar puntos ----------
+const PMSTAT = 3;
+const ATRD = { vel: 'Golpeas más seguido, la esfera vuela más rápido y respiras más rápido.', atq: 'Más daño en cada golpe.', ran: 'Puños de más alcance y esfera que llega más lejos.', cri: 'Más críticos y críticos más fuertes.' };
+XACTS.pt = k => { const w = S.weapons[menuW]; if (!w || !RAMAS.includes(k) || w.pm < 1) return; const cap = TCAP[node(w).tier]; if ((w.s[k] || 0) >= cap) { toast('Ese atributo ya llegó al máximo de esta forma'); return; }
+  const before = evoReady(w).length; w.s[k] = Math.min(cap, (w.s[k] || 0) + PMSTAT); w.pm--; sfx('mat');
+  if (evoReady(w).length > before) toast('¡' + node(w).name + ' ya puede evolucionar! Mira el Árbol', 'evo'); };
+applyMat = function (w, id) {
+  const it = ITEMS[id]; if (!it || !it.mat || !S.inv[id]) return;
+  const cap = TCAP[node(w).tier]; if (!Object.keys(it.mat).some(k => (w.s[k] || 0) < cap)) { toast('Ese elemento ya llegó al máximo de esta forma'); return; }
+  for (const k in it.mat) w.s[k] = Math.min(cap, (w.s[k] || 0) + it.mat[k]);
+  S.inv[id]--; if (S.inv[id] <= 0) delete S.inv[id]; sfx('mat');
+};
+statRows = function (w) {
+  const cap = TCAP[node(w).tier];
+  return [...RAMAS, ...ELS].map(k => `<div class="stat"><span>${STN[k]}</span><div class="bar"><i style="width:${Math.min(100, (w.s[k] || 0) / cap * 100)}%;background:${RAMAC[k] || ELC[k]}"></i></div><span>${w.s[k] || 0}</span></div>`).join('');
+};
+{ const _eb = evoBox; evoBox = function (w) { return node(w).children.length ? _eb(w) : '<p class="mut">Este estilo ya llegó a una forma final. Sigue subiendo atributos para pegar más fuerte.</p>'; }; }
+// ---------- árbol: se muestra el camino elegido, de cuatro en cuatro ----------
+tabArbol = function () {
+  const sel = S.weapons[menuW], cmp = sel && node(sel).type === treeType ? sel : null;
+  const own = S.weapons.map((w, i) => [w, i]).filter(([w]) => node(w).type === treeType);
+  const fn = WEAP[menuNode] && WEAP[menuNode].type === treeType ? WEAP[menuNode] : cmp ? node(cmp) : WEAP[treeType + '0'];
+  let fp = TPL[fn.i].path;
+  if (cmp && fp.length < 2) { const cp = TPL[node(cmp).i].path; if (cp.length > fp.length && fp.every((b, j) => cp[j] === b)) fp = cp.slice(0, 2); }
+  const cols = [[0], [1, 2, 3, 4], fp.length >= 1 ? WEAP[treeType + pathIdx(fp.slice(0, 1))].children.map(c => WEAP[c].i) : [], fp.length >= 2 ? WEAP[treeType + pathIdx(fp.slice(0, 2))].children.map(c => WEAP[c].i) : []];
+  const pos = {}; cols.forEach((c, x) => c.forEach((i, r) => { pos[i] = [x * 150, (c.length === 1 ? 1.5 : r) * 62]; }));
+  let lines = '', nodes = '';
+  for (const i in pos) {
+    const id = treeType + i, n = WEAP[id], [x, y] = pos[i];
+    for (const ch of n.children) { const c = WEAP[ch]; if (!pos[c.i]) continue; const [x2, y2] = pos[c.i]; const col = cmp && cmp.id === id ? (canEvolve(cmp, ch) ? '#7de38f' : '#7fb3ff') : (S.seen[id] && S.seen[ch] ? '#f0dfae' : '#3d4a4a'); lines += `<path d="M${x + 132} ${y + 27}H${x + 141}V${y2 + 27}H${x2}" stroke="${col}" stroke-width="2" fill="none"/>`; }
+    let cls = 'node'; if (S.seen[id]) cls += ' seen'; if (cmp && cmp.id === id) cls += ' cur'; else if (cmp && node(cmp).children.includes(id)) cls += canEvolve(cmp, id) ? ' ok' : ' next'; if (menuNode === id) cls += ' pick';
+    const p = TPL[n.i].path, last = p.length ? RAMAS[p[p.length - 1]] : null;
+    const rq = !p.length ? 'Forma inicial' : Object.entries(n.req).map(([k, v]) => (k === 'lvl' ? 'Nv ' : STN[k].slice(0, 3) + ' ') + v).join(' · ');
+    nodes += `<button class="${cls}" style="left:${x}px;top:${y}px;height:56px${last ? ';border-left:4px solid ' + RAMAC[last] : ''}" data-a="node:${id}"><img src="${wURL(id)}" alt=""><b>${esc(n.name)}</b>${rq}</button>`;
+  }
+  const n = fn, pth = TPL[n.i].path;
+  let det = `<div class="card detail"><div class="wname"><img class="wico big" src="${wURL(n.id)}" alt="">${esc(n.name)}</div><div class="mut">${WTYPES[n.type].n} · ${TIERN[n.tier]} · nivel máximo ${TMAXL[n.tier]} · atributos hasta ${TCAP[n.tier]}</div>`;
+  det += tierTxt(n); if (!n.i) det += `<p>${esc(WTYPES[n.type].d)}</p>`;
+  else {
+    det += `<p>Al evolucionar suma ${matDesc(n.gain)} y vuelve a nivel 1 conservando todo lo ganado.</p><p class="mut">Viene de: ${n.parents.map(q => esc(WEAP[q].name)).join(' o ')}</p>`;
+    if (cmp && node(cmp).children.includes(n.id)) { const rows = reqCheck(cmp, n.id); det += `<ul class="req">${rows.map(r => `<li class="${r.ok ? 'y' : 'n'}">${r.ok ? '✓' : '✗'} ${STN[r.k]} ${r.need} (tu ${esc(node(cmp).name)}: ${r.have})</li>`).join('')}</ul>`; if (canEvolve(cmp, n.id)) det += `<button class="btn" data-a="evo:${n.id}">Evolucionar ahora</button>`; }
+    else det += `<ul class="req">${Object.entries(n.req).map(([k, v]) => `<li>${STN[k]} ${v}</li>`).join('')}</ul>${cmp ? `<p class="mut">Tu ${esc(node(cmp).name)} no evoluciona directo a esta forma.</p>` : ''}`;
+  }
+  if (n.children.length) det += `<p class="mut">Se abre en: ${n.children.map(c => esc(WEAP[c].name)).join(', ')}. Toca una forma para ver hacia dónde sigue.</p>`;
+  det += '</div>';
+  const camino = pth.length ? `<div class="mut">Viendo el camino: ${pth.map(b => `<b style="color:${RAMAC[RAMAS[b]]}">${RAMAN[RAMAS[b]]}</b>`).join(' + ')} · <button class="chip" data-a="node:${treeType}0">Volver al inicio</button></div>` : '<div class="mut">Toca una de las cuatro formas para ver cómo se abre.</div>';
+  return `<h2>Árbol de formas</h2><div class="btns" style="margin:0 0 6px">${Object.keys(WTYPES).map(t => `<button class="chip${t === treeType ? ' on' : ''}" data-a="ttype:${t}">${WTYPES[t].n}</button>`).join('')}</div>
+  <div class="mut">${own.length ? 'Comparando con: ' : `Aún no aprendes ${WTYPES[treeType].n}. ${shopWhere(treeType)}`}${own.map(([w, i]) => `<button class="chip${i === menuW ? ' on' : ''}" style="margin:2px" data-a="tw:${i}">${esc(node(w).name)} Nv ${w.lvl}</button>`).join('')}</div>
+  <div class="legend"><span class="lg-cur">tu estilo</span><span class="lg-ok">lista para evolucionar</span><span class="lg-next">siguiente paso</span><span class="lg-seen">ya aprendida</span><span class="lg-lock">por descubrir</span></div>
+  <div class="legend">${RAMAS.map(k => `<span style="border-left:4px solid ${RAMAC[k]};padding-left:4px">${RAMAN[k]}</span>`).join('')}</div>
+  ${camino}<div class="treewrap"><div class="tree" style="width:582px;height:242px"><svg width="600" height="242">${lines}</svg>${nodes}</div></div>${det}`;
+};
+// ================= pueblos con estilo propio: casas, puestos y gente distinta en cada pueblo =================
+// Alba es un pueblo de campo; Aldea Musgosa, de cabañas de troncos en el bosque; Puerto de Caelmor, de
+// casas blancas junto al mar; Villa Hondura, de piedra y vigas de mina; Refugio Nivaria, de madera
+// oscura bajo la nieve. Cada pueblo tiene además su propia gente que pasea y conversa.
+// ---------- aspecto propio de cada personaje de los pueblos ----------
+const NPCPAL = {
+  merel: { skin: '#e8b996', hair: '#e8e8f0', shirt: '#7a5aa8', acc: '#d9c27a', belt: '#4a3a5a', pants: '#5a4a7a', boots: '#3a2a3a', robe: 1, bun: 1, glasses: 1 },
+  tobin: { skin: '#d9a27a', hair: '#3a2a1a', shirt: '#c8963a', acc: '#7a3a2a', belt: '#5a3a22', pants: '#4a4a5a', boots: '#3a2a1a', hat: '#7a3a2a', beard: '#3a2a1a' },
+  dalia: { skin: '#c98a62', hair: '#c0503a', shirt: '#5a5a6a', acc: '#3a3a44', belt: '#7a5634', pants: '#3a3a44', boots: '#2a2a33', bun: 1, apron: '#6a4428' },
+  ramiro: { skin: '#e0b090', hair: '#d8d8c8', shirt: '#4a7a3a', acc: '#a8c870', belt: '#5a3a22', pants: '#5a4a2a', boots: '#3a2a1a', robe: 1, beard: '#d8d8c8', beardL: 1 },
+  nia: { skin: '#a8714f', hair: '#2a1a12', shirt: '#b8603a', acc: '#e8c878', belt: '#4a2a1a', pants: '#6a5a3a', boots: '#3a2a1a', scarf: '#e0b040', bun: 1 },
+  brom: { skin: '#d8a070', hair: '#6a3a1a', shirt: '#9a3a2a', acc: '#3a2a1a', belt: '#3a2a1a', pants: '#4a3a2a', boots: '#2a1a12', beard: '#6a3a1a', beardL: 1, hood: '#3a5a2a' },
+  ilse: { skin: '#f0c8a8', hair: '#3a3a5a', shirt: '#2f6a8a', acc: '#e8e0c8', belt: '#1a3a4a', pants: '#2a4a6a', boots: '#1a2a3a', robe: 1, bun: 1, scarf: '#e8e0c8' },
+  fenn: { skin: '#c88a64', hair: '#8a8a94', shirt: '#6a4a7a', acc: '#e0c060', belt: '#3a2a3a', pants: '#3a3a4a', boots: '#2a2a2a', glasses: 1, hat: '#3a2a4a' },
+  tova: { skin: '#8a5a3a', hair: '#1a1010', shirt: '#c8b48a', acc: '#8a6a4a', belt: '#5a3a22', pants: '#5a5a62', boots: '#3a3a3a', bandana: '#d9463a' },
+  gus: { skin: '#e0a87a', hair: '#4a4a4a', shirt: '#8a6a3a', acc: '#e8a040', belt: '#3a2a1a', pants: '#4a4a52', boots: '#2a2a2a', hat: '#e8a040', beard: '#4a4a4a' },
+  mara: { skin: '#c8906a', hair: '#2a1a1a', shirt: '#5a6a5a', acc: '#d8b060', belt: '#3a2a1a', pants: '#3a3a3a', boots: '#2a2a2a', bandana: '#3a6aa8', apron: '#7a5a3a' },
+  orrin: { skin: '#b87a54', hair: '#1a1a1a', shirt: '#3a3a44', acc: '#ff8a3a', belt: '#5a3a22', pants: '#2a2a33', boots: '#1a1a22', beard: '#1a1a1a', beardL: 1, apron: '#5a3a22' },
+  sol: { skin: '#f2d2b8', hair: '#f0f0f0', shirt: '#e8e8f0', acc: '#7fb3ff', belt: '#6a7a9a', pants: '#8a9ab8', boots: '#4a4a5a', robe: 1, hood: '#c8d8f0', beard: '#f0f0f0', beardL: 1 },
+  kiri: { skin: '#f2c8a8', hair: '#8a4a2a', shirt: '#c84a5a', acc: '#f0f0f0', belt: '#5a3a2a', pants: '#6a5a5a', boots: '#4a3a2a', scarf: '#f0f0f0', bun: 1 },
+  hald: { skin: '#e0b090', hair: '#c8a050', shirt: '#4a5a7a', acc: '#c8d0d8', belt: '#3a2a1a', pants: '#3a3a4a', boots: '#2a2a33', beard: '#c8a050', beardL: 1, hood: '#d8e0e8' },
+};
+// gente que pasea en cada pueblo (no da encargos: conversa sobre su pueblo)
+const GENTE = [
+  { id: 'rufina', town: 0, n: 'Rufina la panadera', pal: { skin: '#f0c4a0', hair: '#8a5a2c', shirt: '#e8d8b8', acc: '#d86a4a', belt: '#8a5a2c', pants: '#7a5a3a', boots: '#4a3a22', apron: '#ffffff', bun: 1 },
+    t: ['El pan sale a la hora de la fogata. Si vuelves de una mazmorra con hambre, aquí hay.', 'El Maestro Tadeo respira tan hondo que se me apaga el horno cuando pasa.', 'Valka casi me rompe la ventana con esa bola de acero. Igual le regalé un pan.'] },
+  { id: 'olmo', town: 1, n: 'Olmo el hongüero', pal: { skin: '#d8a070', hair: '#3a2a1a', shirt: '#6a7a3a', acc: '#c8a060', belt: '#4a3a22', pants: '#4a4a2a', boots: '#3a2a1a', hood: '#4a6a2a', beard: '#3a2a1a' },
+    t: ['Los hongos rojos con pintas blancas no se comen. Los grises sí, pero saben a calcetín.', 'En el bosque las cabañas se hacen con troncos enteros. Aquí nadie usa piedra.', 'Si te pierdes en el Bosque Susurro, sigue el musgo: siempre crece hacia la aldea.'] },
+  { id: 'celia', town: 1, n: 'Celia la curandera', pal: { skin: '#b07a54', hair: '#1a1010', shirt: '#8a4a7a', acc: '#d8b8e0', belt: '#4a2a3a', pants: '#5a3a5a', boots: '#3a2a2a', robe: 1, glasses: 1, scarf: '#7de38f' },
+    t: ['Las raíces de la Raízmadre curaban a medio valle. Ojalá vuelvan a ser buenas.', 'Una poción a tiempo vale más que diez en la bolsa.', 'Respirar hondo también cura, aunque Tadeo exagera un poco.'] },
+  { id: 'anselmo', town: 2, n: 'Capitán Anselmo', pal: { skin: '#c8906a', hair: '#e8e0d8', shirt: '#2a3a6a', acc: '#e0c060', belt: '#1a1a2a', pants: '#e8e0d0', boots: '#2a1a12', bandana: '#d9463a', beard: '#e8e0d8', beardL: 1 },
+    t: ['Treinta años en el mar y nunca vi un esqueleto que supiera nadar.', 'Las casas del puerto son blancas para que se vean desde lejos al volver.', 'Si el viento sopla del sur, el Coloso de Caelmor canta. O canturreaba, antes.'] },
+  { id: 'marina', town: 2, n: 'Marina la redera', pal: { skin: '#e8b996', hair: '#1a2a3a', shirt: '#4a8a9a', acc: '#f0f0f0', belt: '#3a2a1a', pants: '#3a4a5a', boots: '#2a2a33', scarf: '#f0e8d0', bun: 1 },
+    t: ['Remiendo redes desde que tengo memoria. La mejor red no atrapa todo: deja pasar lo pequeño.', 'Los peces se esconden de los rayos. Cuando hay tormenta, mejor pesca en el río.', '¿Esa esfera tuya vuelve sola? Me vendría bien para recuperar anzuelos.'] },
+  { id: 'tito', town: 3, n: 'Tito el aprendiz', pal: { skin: '#e0a87a', hair: '#3a2a1a', shirt: '#7a5a3a', acc: '#e8a040', belt: '#3a2a1a', pants: '#4a4a52', boots: '#2a2a2a', hat: '#e8a040', lamp: 1 },
+    t: ['¡Mi primer casco con lámpara! El capataz dice que no lo pierda o me lo descuenta.', 'En Hondura las casas son de piedra, como la mina. Así aguantan los temblores.', 'Dicen que la Sierpe de Magma nada en la lava como yo en el río.'] },
+  { id: 'corina', town: 3, n: 'Abuela Corina', pal: { skin: '#f0c8a8', hair: '#c8c8d0', shirt: '#5a3a5a', acc: '#c8a8d0', belt: '#3a2a3a', pants: '#4a3a4a', boots: '#2a2a2a', robe: 1, glasses: 1, bun: 1, scarf: '#a85a6a' },
+    t: ['Mi marido abrió el primer túnel de esta villa. Sesenta años picando piedra.', 'Las vigas de madera en las paredes no son adorno: sostienen la casa cuando la tierra se mueve.', 'Tómate un té de jengibre antes de bajar a la mina. Abre el pecho.'] },
+  { id: 'bruma', town: 4, n: 'Bruma la trampera', pal: { skin: '#e8c8b0', hair: '#4a3a2a', shirt: '#8a6a4a', acc: '#f0f0f0', belt: '#3a2a1a', pants: '#5a4a3a', boots: '#3a2a1a', hood: '#f0f0f0', scarf: '#c84a4a' },
+    t: ['Si oyes crujir el hielo bajo tus pies, no corras: camina suave.', 'Aquí los techos son empinados para que la nieve resbale. Si no, se hunden.', 'Los espectros de las cumbres odian el fuego. Igual que yo odio el frío.'] },
+  { id: 'nestor', town: 4, n: 'Néstor el ermitaño joven', pal: { skin: '#f2d2b8', hair: '#3a3a4a', shirt: '#3a5a8a', acc: '#c8d8f0', belt: '#2a3a5a', pants: '#4a5a7a', boots: '#2a2a3a', robe: 1, beard: '#3a3a4a' },
+    t: ['El Ermitaño Sol me enseña a meditar en la nieve. Llevo tres días sin sentir los pies.', 'Dicen que en Alba hay un maestro que respira tan hondo que derrite la escarcha.', 'La Dragona Blanca no siempre fue mala. Antes cuidaba estas montañas.'] },
+];
+// ---------- maestros de estilo en Alba ----------
+const MAESTROS = [
+  { id: 'tadeo', town: 0, n: 'Maestro Tadeo', est: 'aliento', pal: { skin: '#c88a5a', hair: '#c88a5a', shirt: '#d8782a', acc: '#ffd27a', belt: '#7a3a1a', pants: '#8a4a1a', boots: '#3a2a1a', robe: 1, beard: '#f0f0f0', beardL: 1 }, spot: [5, -4] },
+  { id: 'valka', town: 0, n: 'Valka la Lanzadora', est: 'orbita', pal: { skin: '#e8b996', hair: '#c8402a', shirt: '#4a5a6a', acc: '#c8d0d8', belt: '#2a2a33', pants: '#2a2a33', boots: '#1a1a22', bun: 1, scarf: '#e0a040' }, spot: [-4, 6] },
+];
+function freeSpot(t, prefs) {
+  const busy = (x, y) => npcs.some(n => Math.abs(n.x - (x * 16 + 8)) < 26 && Math.abs(n.y - (y * 16 + 12)) < 26) || (BSPOTS[t.i] && BSPOTS[t.i].some(s => Math.abs(s[0] - x) < 4 && Math.abs(s[1] - y) < 4));
+  const ok = (x, y) => inb(x, y) && !solidT(x, y) && !O[idx(x, y)] && !solidT(x, y + 1) && !busy(x, y) && TOWNMAP[idx(x, y)] === t.i + 1;
+  for (const [dx, dy] of prefs) if (ok(t.x + dx, t.y + dy)) return [(t.x + dx) * 16 + 8, (t.y + dy) * 16 + 12];
+  for (let r = 3; r < 9; r++) for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, x = Math.round(t.x + Math.cos(a) * r), y = Math.round(t.y + Math.sin(a) * r * .8); if (ok(x, y)) return [x * 16 + 8, y * 16 + 12]; }
+  return [(t.x + 2) * 16 + 8, (t.y + 4) * 16 + 12];
+}
+function addTownsfolk() {
+  for (const n of npcs) if (NPCPAL[n.id]) n.pal = Object.assign({}, NPCPAL[n.id]);
+  for (const m of MAESTROS) { if (npcs.some(n => n.id === m.id)) continue; const t = TOWNS[m.town], p = freeSpot(t, [m.spot, [m.spot[0] + 1, m.spot[1]], [m.spot[0], m.spot[1] + 1], [m.spot[0] - 1, m.spot[1]]]); npcs.push({ id: m.id, role: 'maestro', est: m.est, town: m.town, n: m.n, x: p[0], y: p[1], dir: 0, pal: m.pal, npc: true, hx: p[0], hy: p[1], t: rnd() * 3, fr: 0 }); }
+  for (const g of GENTE) { if (npcs.some(n => n.id === g.id)) continue; const t = TOWNS[g.town], p = freeSpot(t, [[-3, 4], [4, -5], [-6, 1], [6, 1], [0, -6], [2, 6]]); npcs.push({ id: g.id, role: 'gente', lines: g.t, town: g.town, n: g.n, x: p[0], y: p[1], dir: 0, pal: g.pal, npc: true, hx: p[0], hy: p[1], t: rnd() * 3, fr: 0, wander: 1 }); }
+}
+// ---------- conversaciones ----------
+{ const _talk = talk; talk = function (n) {
+  if (n.role === 'maestro') { TALKN = null; maestroTalk(n); return; }
+  if (n.role === 'gente') { TALKN = null; dialog([{ n: n.n, t: pick(n.lines) }]); return; }
+  if (n.role === 'smith' && !questTalk(n)) { TALKN = n; herreroTalk(n); return; }
+  _talk(n);
+}; }
+function herreroTalk(n) {
+  const nm = n.n, ti = n.town, pages = [];
+  if (ti === 0 && !S.dalia) { S.dalia = true; addItem('afilar', 1); pages.push({ n: nm, t: 'Así que tú eres Rocco, el que pelea sin armas. Toma esta Piedra de afilar igual: frotada en los nudillos también sirve, créeme.' }); }
+  pages.push({ n: nm, t: 'Tus estilos suben de nivel cada vez que golpeas. Cada nivel te da un punto de mejora para fundir un material: piedras, ascuas, cristales...' });
+  pages.push({ n: nm, t: 'Cuando un estilo cumple el nivel y los atributos que pide, evoluciona a una forma nueva del árbol y conserva todo lo ganado. Y no se desgasta nunca: eso es lo bueno de no usar espada.', o: [['Ver el árbol', () => openMenu('arbol')], ['Mis estilos', () => openMenu('armas')], ['Gracias', null]] });
+  dialog(pages);
+}
+function maestroTalk(n) {
+  const nm = n.n, ya = !!sty()[n.est];
+  if (n.est === 'aliento') {
+    if (!ya) {
+      dialog([
+        { n: nm, t: 'Tú eres el muchacho del espíritu en la espalda. Peleas con los puños, pero respiras como un pajarito asustado.' },
+        { n: nm, t: 'Escucha: el aire que entra hondo llega a la sangre, y la sangre llega a los puños. Eso es el Aliento del Alba. Respira conmigo... uno... dos...' },
+        { n: 'Rocco', t: '(Un calor dorado sube desde el pecho hasta los nudillos.) ¡Whoa! ¿Qué fue eso?' },
+        { n: nm, t: 'Tu barra de Aliento, la dorada. Se llena sola cuando respiras, más rápido si te quedas quieto, y con cada golpe que das. Mientras más llena, más fuerte pegas, más rápido corres y menos te duelen los golpes.' },
+        { n: nm, t: 'Si te pegan, pierdes el aire. Y cuando tengas aliento de sobra, mantén Atacar y suelta: el Puño del Alba golpea con luz, quema a los muertos y te devuelve un poco de vida.' },
+        { n: nm, t: 'Tus puños tienen su propio árbol, como cualquier arte. Fúndeles materiales y evolucionarán. Ahora ve, y no olvides respirar.' },
+      ], () => { sfx('evo'); for (let i = 0; i < 3; i++) burst(P.x, P.y - 9, '#ffe9a0', 20); ringFx(P.x, P.y - 9, '#ffe9a0', 26, .4); banner('Aliento del Alba', '¡Aprendiste a respirar como un maestro!'); });
+      ensenar('aliento'); return;
+    }
+    const t = wTier('aliento'), tips = ['Respirar quieto llena el aliento casi el doble de rápido. Entre golpe y golpe, para un segundo.', 'El Puño del Alba gasta 35 de aliento. Con la barra llena puedes lanzar dos seguidos.', 'Los esqueletos y los espectros le temen a la luz. Ahí el Puño del Alba vale doble.', 'Un Té de jengibre llena el aliento de golpe. Tobin los vende.'];
+    dialog([{ n: nm, t: (t >= 3 ? 'Tu aliento ya es más hondo que el mío. Casi. ' : t >= 1 ? 'Bien, tu respiración ya no tiembla. ' : '') + pick(tips), o: [['Respirar con el maestro', () => { P.al = 100; ringFx(P.x, P.y - 9, '#ffe9a0', 22, .35); toast('Tu aliento se llena por completo'); }], ['Ver el árbol del Aliento', () => { treeType = 'aliento'; const i = S.weapons.findIndex(w => node(w).type === 'aliento'); if (i >= 0) menuW = i; openMenu('arbol'); treeType = 'aliento'; if (i >= 0) { menuW = i; menuNode = S.weapons[i].id; } renderMenu(); }], ['Gracias', null]] }]);
+    return;
+  }
+  if (!ya) {
+    dialog([
+      { n: nm, t: '¿Tú eres Rocco? Ven, mira esto. (Valka lanza una esfera de acero que zumba, atraviesa tres botellas y vuelve sola a su mano.)' },
+      { n: nm, t: 'No es magia: es el giro. Si la esfera gira bien, el aire la empuja de vuelta. Atraviesa a todo lo que se ponga en el camino, a la ida y a la vuelta.' },
+      { n: 'Rocco', t: '¿Y me vas a enseñar así, sin más?' },
+      { n: nm, t: 'Te vi pelear con babosas usando los puños. Me dio pena. Toma: esta Bola de Hierro es tuya.' },
+      { n: nm, t: 'Toca Atacar para lanzarla: busca sola al enemigo más cercano. Mantén Atacar y suelta para que se quede girando en el extremo, moliendo todo lo que toque. Y de paso deshace los disparos enemigos.' },
+      { n: nm, t: 'Para cambiar entre tus puños y la esfera, toca el botón Estilo, a la derecha, o la tecla X. La esfera también tiene su árbol: más giro, más alcance, más daño.' },
+    ], () => { sfx('chest'); banner('Órbita de Acero', '¡Ahora lanzas la esfera! El botón Estilo te devuelve a los puños'); });
+    ensenar('orbita'); return;
+  }
+  const tips = ['Lánzala y muévete: la esfera vuelve a ti, estés donde estés.', 'Cargada, gira un rato en el extremo. Ponla justo encima de un jefe y rompe su guardia.', 'A la vuelta también pega. Párate detrás de los enemigos y que la esfera los atraviese dos veces.', 'Funde Plumas de céfiro en la esfera y la lanzarás más seguido.'];
+  dialog([{ n: nm, t: pick(tips), o: [['Ver el árbol de la Órbita', () => { const i = S.weapons.findIndex(w => node(w).type === 'orbita'); openMenu('arbol'); treeType = 'orbita'; if (i >= 0) { menuW = i; menuNode = S.weapons[i].id; } renderMenu(); }], ['Gracias', null]] }]);
+}
+function ensenar(est) {
+  if (est === 'aliento') { S.styl = Object.assign({}, S.styl, { aliento: 1 }); P.al = 100; S.seen.aliento0 = 1; }
+  else { if (!hasSty('orbita')) S.weapons.push(newWeapon('orbita0')); S.styl = Object.assign({}, S.styl, { orbita: 1 }); S.seen.orbita0 = 1; S.eq = S.weapons.findIndex(w => node(w).type === 'orbita'); menuW = S.eq; }
+  saveGame();
+}
+function drawMaestrosFx() {
+  for (const n of npcs) {
+    if (n.id === 'tadeo') { if ((T * 4 | 0) % 2 === 0) { const a = T * 1.5; R(n.x + Math.cos(a) * 8, n.y - 14 + Math.sin(a * 2) * 4, 1, 1, '#ffe9a0'); R(n.x - Math.cos(a) * 7, n.y - 10 - Math.sin(a * 2) * 3, 1, 1, '#fff6d8'); } }
+    else if (n.id === 'valka') { const a = T * 4, bx = n.x + Math.cos(a) * 7, by = n.y - 10 + Math.sin(a) * 3; drawBola(bx, by, 2, T * 8, '#e0a040', false); }
+  }
+}
+// ---------- detalles nuevos en los personajes ----------
+function humExtra(ox, oy, dir, pal, c) {
+  if (pal.hood) { R(ox, oy - 2, 8, 3, c('hood')); if (dir !== 3) { R(ox, oy, 1, 5, c('hood')); R(ox + 7, oy, 1, 5, c('hood')); } else R(ox, oy, 8, 5, c('hood')); }
+  if (pal.bandana) { R(ox + 1, oy - 1, 6, 2, c('bandana')); if (dir === 1) R(ox + 7, oy, 1, 2, c('bandana')); else if (dir === 2) R(ox, oy, 1, 2, c('bandana')); }
+  if (pal.beard && dir !== 3) { if (dir === 0) R(ox + 1, oy + 4, 6, pal.beardL ? 3 : 2, c('beard')); else R(dir === 1 ? ox + 1 : ox + 4, oy + 4, 3, pal.beardL ? 3 : 2, c('beard')); }
+  if (pal.scarf) R(ox + 1, oy + 6, 6, 1, c('scarf'));
+  if (pal.apron && dir === 0) R(ox + 2, oy + 7, 4, 6, c('apron'));
+  if (pal.glasses && dir === 0) { R(ox + 1, oy + 3, 2, 1, '#d8e8f8'); R(ox + 5, oy + 3, 2, 1, '#d8e8f8'); R(ox + 3, oy + 3, 2, 1, '#3a3a44'); }
+  if (pal.lamp && dir !== 3) R(ox + 3, oy - 3, 2, 1, '#fff6a0');
+}
+// ---------- casas con el estilo de cada pueblo ----------
+const HSPR = {};
+const TPAL = [
+  { muro: ['#e6d2a8', '#d8c294', '#f0dfba'], viga: '#7a5634', techos: [['#c0503a', '#9b3e2c', '#de6e52'], ['#4a6fb3', '#3a5a96', '#6a8fd0'], ['#5a8a3a', '#466e2c', '#7aa85a'], ['#8a5a2c', '#6e4826', '#a8783e']] },
+  { muro: ['#8a5a2c', '#6e4826', '#a06a34'], viga: '#4a2e1a', techos: [['#5a8a3a', '#3f6a2a', '#8ab85a'], ['#6a8a3a', '#4a6a2a', '#9ac05a'], ['#c8a050', '#a8803a', '#e0c070'], ['#4a7a4a', '#2f5a34', '#7aa86a']] },
+  { muro: ['#f0ece0', '#e0dccc', '#ffffff'], viga: '#2f6a8a', techos: [['#2f8a9a', '#1f6a7a', '#5ab0c0'], ['#3a5a9a', '#2a4078', '#5a7ac0'], ['#d86a4a', '#b04a34', '#f08a6a'], ['#2f8a9a', '#1f6a7a', '#5ab0c0']] },
+  { muro: ['#8a8a90', '#74747a', '#a0a0a8'], viga: '#5a3a22', techos: [['#4a4a5a', '#34343f', '#6a6a7a'], ['#5a4a4a', '#3f3434', '#7a6a6a'], ['#4a5060', '#343a46', '#6a7080'], ['#6a5a4a', '#4a3f34', '#8a7a6a']] },
+  { muro: ['#5a3a2a', '#4a2e20', '#6e4836'], viga: '#2a1a12', techos: [['#8a3a3a', '#6a2a2a', '#a85a5a'], ['#3a4a6a', '#2a3450', '#5a6a8a'], ['#6a4a7a', '#4a3458', '#8a6a9a'], ['#8a3a3a', '#6a2a2a', '#a85a5a']] },
+];
+function houseSpr(h) {
+  const ti = h ? h[3] : 0, v = h ? h[4] : 0, key = ti + '_' + v; if (HSPR[key]) return HSPR[key];
+  if (ti === 0 && v < 2) return (HSPR[key] = OSPR[8][h[2]]);
+  const c = mk(48, 50), q = painter(c, 700 + ti * 10 + v), tp = TPAL[ti], roof = tp.techos[v % tp.techos.length], [m0, m1, m2] = tp.muro;
+  q.ell(24, 47, 23, 3, 'rgba(0,0,0,.25)');
+  // paredes
+  q.rect(3, 22, 42, 26, m0);
+  if (ti === 1) { for (let y = 23; y < 48; y += 3) { q.rect(3, y, 42, 1, m1); q.p(3, y + 1, m2); q.p(44, y + 1, m2); } q.rect(2, 22, 2, 26, m1); q.rect(44, 22, 2, 26, m1); }
+  else if (ti === 3) { for (let y = 22; y < 48; y += 4) for (let x = 3 + ((y / 4) % 2) * 3; x < 45; x += 7) { q.rect(x, y, 6, 3, x % 2 ? m0 : m2); q.rect(x, y + 3, 7, 1, m1); } q.rect(3, 22, 2, 26, tp.viga); q.rect(43, 22, 2, 26, tp.viga); q.rect(3, 22, 42, 2, tp.viga); }
+  else if (ti === 2) { q.speck([m1, m2], 30, 42, 24, 3, 23); q.rect(3, 46, 42, 2, '#c8c0a8'); q.rect(3, 35, 42, 1, tp.viga); }
+  else if (ti === 4) { for (let x = 3; x < 45; x += 4) q.rect(x, 22, 1, 26, m1); q.rect(3, 22, 2, 26, tp.viga); q.rect(43, 22, 2, 26, tp.viga); }
+  else { q.speck([m1, m2], 40, 42, 24, 3, 23); q.rect(3, 22, 2, 26, tp.viga); q.rect(43, 22, 2, 26, tp.viga); q.rect(3, 34, 42, 2, tp.viga); }
+  // techo
+  if (ti === 4) { // empinado y nevado, con carámbanos
+    for (let y = 0; y < 24; y++) { const w = Math.min(25, 2 + y * 1.05); q.rect(24 - w, y, w * 2, 1, y % 3 === 2 ? roof[1] : roof[0]); }
+    for (let y = 0; y < 14; y++) { const w = Math.min(25, 2 + y * 1.05); q.rect(24 - w, y, w * 2, 1, y > 11 ? '#d8e8f4' : '#f4f8fc'); }
+    q.rect(0, 22, 48, 2, '#e8f2f8'); for (let x = 2; x < 46; x += 3) q.rect(x, 24, 1, 2 + (x % 2), '#bfe6ff');
+  } else if (ti === 2) { // tejas en franjas, alero recto
+    for (let y = 6; y < 24; y++) { const w = Math.min(25, 12 + (y - 6) * .8); q.rect(24 - w, y, w * 2, 1, (y >> 1) % 2 ? roof[0] : roof[2]); }
+    q.rect(0, 22, 48, 2, roof[1]); q.rect(10, 4, 28, 2, roof[1]);
+  } else if (ti === 1) { // paja con musgo
+    for (let y = 2; y < 24; y++) { const w = Math.min(26, 8 + y * 1.1); q.rect(24 - w, y, w * 2, 1, roof[0]); }
+    q.speck([roof[1], roof[2], '#c8b060'], 120, 46, 20, 1, 3); q.rect(0, 22, 48, 2, roof[1]);
+    for (let x = 1; x < 47; x += 2) q.p(x, 24, roof[1]);
+  } else if (ti === 3) { // pizarra
+    for (let y = 2; y < 24; y++) { const w = Math.min(25, 7 + y * 1.1); q.rect(24 - w, y, w * 2, 1, roof[0]); if (y % 3 === 0) for (let x = 24 - w; x < 24 + w; x += 4) q.p(x + (y % 2) * 2, y, roof[1]); }
+    q.rect(0, 22, 48, 2, roof[1]);
+  } else {
+    for (let y = 0; y < 24; y++) { const w = Math.min(25, 6 + y * 1.2); q.rect(24 - w, y, w * 2, 1, y % 4 === 3 ? roof[1] : roof[0]); q.p(24 - w, y, roof[2]); }
+    q.rect(0, 22, 48, 2, roof[1]);
+  }
+  // chimenea
+  const chx = v % 2 ? 10 : 33;
+  if (ti !== 2) { q.rect(chx, ti === 4 ? 2 : 0, 5, 9, ti === 3 ? '#5a5a62' : '#8a7f74'); q.rect(chx, ti === 4 ? 2 : 0, 5, 2, ti === 4 ? '#f4f8fc' : '#5f564e'); }
+  // puerta
+  const door = ti === 2 ? '#2f6a8a' : ti === 3 ? '#4a3a2a' : ti === 4 ? '#3a2416' : ti === 1 ? '#5a3a1a' : '#6b4428';
+  if (ti === 1) { q.ell(24, 40, 5, 6, door); q.rect(19, 40, 11, 8, door); } else q.rect(20, 36, 9, 12, door);
+  q.rect(20, 36, 9, 1, shade(door, -.3)); q.p(27, 42, '#ffcf4a');
+  // ventanas
+  for (const wx of [8, 33]) {
+    if (ti === 2) { q.ell(wx + 4, 30, 3, 3, tp.viga); q.ell(wx + 4, 30, 2, 2, '#8fd0ff'); q.p(wx + 3, 29, '#d6f0ff'); }
+    else if (ti === 1) { q.ell(wx + 4, 30, 3, 3, '#4a2e1a'); q.ell(wx + 4, 30, 2, 2, '#ffd27a'); }
+    else { q.rect(wx, 27, 8, 6, ti === 3 ? '#3a3a44' : '#5a3a22'); q.rect(wx + 1, 28, 6, 4, ti === 4 ? '#ffd27a' : '#8fd0ff'); q.rect(wx + 1, 28, 2, 2, ti === 4 ? '#fff0b0' : '#d6f0ff'); q.rect(wx, 33, 8, 1, tp.viga); }
+  }
+  // detalles de cada pueblo
+  if (ti === 0) { q.rect(7, 34, 10, 2, '#7a5634'); for (let x = 8; x < 17; x += 2) q.p(x, 33, ['#ff7a9a', '#ffe14a', '#ffffff'][x % 3]); }
+  if (ti === 1) { q.rect(41, 41, 3, 7, '#e8dcc8'); q.ell(42, 41, 4, 2, '#d9463a'); q.p(41, 40, '#ffffff'); q.p(43, 41, '#ffffff'); }
+  if (ti === 2) { q.rect(36, 37, 6, 6, '#8a5a2c'); q.ell(39, 40, 2, 2, '#e8e0c8'); for (let x = 4; x < 44; x += 6) q.p(x, 36, '#c8a060'); }
+  if (ti === 3) { q.rect(16, 37, 2, 4, '#3a2a1a'); q.rect(15, 38, 4, 3, '#ffb238'); q.p(16, 39, '#fff0b0'); q.rect(31, 44, 8, 4, '#5a5a62'); q.rect(31, 44, 8, 1, '#8a8a90'); }
+  if (ti === 4) { q.rect(36, 40, 7, 8, '#6a4a2a'); for (let y = 41; y < 48; y += 2) q.rect(36, y, 7, 1, '#8a6a3a'); q.rect(36, 39, 7, 1, '#f4f8fc'); }
+  return (HSPR[key] = { c, dx: 0, dy: -34 });
+}
+// ---------- puestos del mercader con los colores de cada pueblo ----------
+const STSPR = {};
+const STCOL = [['#d9463a', '#fff3e0', '#9b3e2c'], ['#5a8a3a', '#f0e8c8', '#3f6a2a'], ['#2f6a9a', '#ffffff', '#1f4a7a'], ['#d8782a', '#3a3a44', '#9a5a1a'], ['#7a4a9a', '#f4f8fc', '#5a3478']];
+function stallSpr(ti) {
+  ti = clamp(ti | 0, 0, 4); if (STSPR[ti]) return STSPR[ti];
+  const [a, b, d] = STCOL[ti], c = mk(32, 30), q = painter(c, 640 + ti);
+  q.ell(16, 28, 15, 2, 'rgba(0,0,0,.25)'); q.rect(3, 6, 2, 20, '#6e4826'); q.rect(27, 6, 2, 20, '#6e4826');
+  for (let i = 0; i < 8; i++) q.rect(1 + i * 4, 3, 4, 7, i % 2 ? b : a); q.rect(1, 9, 32, 1, d);
+  if (ti === 4) q.rect(1, 2, 31, 2, '#f4f8fc');
+  q.rect(2, 17, 28, 10, '#9b6a3c'); q.rect(2, 17, 28, 2, '#b07c48');
+  const goods = [['#ff9e8f', '#7de38f', '#ffe14a'], ['#d9463a', '#c8a060', '#7de38f'], ['#8fd0ff', '#e8e0c8', '#ff9e8f'], ['#ffb238', '#9a9aa8', '#c8b48a'], ['#d8e8f4', '#ff9e8f', '#c8a8e0']][ti];
+  q.rect(6, 14, 5, 3, goods[0]); q.rect(13, 14, 4, 3, goods[1]); q.rect(19, 13, 6, 4, goods[2]); q.p(21, 13, '#fff');
+  return (STSPR[ti] = { c, dx: 0, dy: -14 });
+}
+// signo de exclamación sobre el maestro mientras no te haya enseñado su estilo
+{ const _qm = questMark; questMark = function (n) {
+  if (S && n.role === 'maestro' && !sty()[n.est]) { const b = Math.round(Math.sin(T * 5)), x = Math.round(n.x), y = Math.round(n.y) - 30 + b; R(x - 2, y - 1, 5, 9, '#1a1410'); R(x - 1, y, 3, 7, '#ffe14a'); R(x, y + 1, 1, 3, '#1a1410'); R(x, y + 5, 1, 1, '#1a1410'); return; }
+  _qm(n);
+}; }
 // ================= audio 8 bits =================
 const AU = { ctx: null, music: true, sfx: true, mg: null, sg: null, cur: null, want: null, step: 0, nextT: 0, tracks: {}, nb: null };
 const TRK = {
@@ -3719,7 +4374,7 @@ let miniT = 0;
 function hud(dt) {
   if (!S) return; const w = W(), n = node(w);
   setTxt('hLv', 'Nv ' + S.lvl); setW('hpF', S.hp / maxHp()); setTxt('hpT', Math.max(0, Math.ceil(S.hp)) + ' / ' + maxHp());
-  setW('xpF', S.xp / xpNeed(S.lvl)); setTxt('hWn', n.name); setTxt('hWl', 'Nv ' + w.lvl + ' · ' + (w.dur > 0 ? w.dur + '/' + wMaxDur(w) : 'ROTA') + (w.pm ? ' · ' + w.pm + ' PM' : '')); { const hw = $('hW'); const col = w.dur <= 0 ? '#ff7a6a' : w.dur <= wMaxDur(w) * .2 ? '#ffb238' : ''; if (hc.hwc !== col) { hc.hwc = col; hw.style.color = col; } }
+  setW('xpF', S.xp / xpNeed(S.lvl)); setTxt('hWn', n.name + (S.weapons.length > 1 ? ' ⇄' : '')); { const ao = alOn(); if (hc.alo !== ao) { hc.alo = ao; $('alB').classList.toggle('hidden', !ao); } const dos = S.weapons.length > 1; if (hc.bxo !== dos) { hc.bxo = dos; $('bX').classList.toggle('hidden', !dos); } if (ao) { setW('alF', (P.al || 0) / 100); const fu = (P.al || 0) >= WTYPES.aliento.alCarga; if (hc.alf !== fu) { hc.alf = fu; $('alB').classList.toggle('full', fu); } } } setTxt('hWl', 'Nv ' + w.lvl + ' · ' + (node(w).type === 'orbita' ? 'Órbita' : 'Aliento') + (w.pm ? ' · ' + w.pm + ' PM' : '')); { const hw = $('hW'); const col = w.dur <= 0 ? '#ff7a6a' : w.dur <= wMaxDur(w) * .2 ? '#ffb238' : ''; if (hc.hwc !== col) { hc.hwc = col; hw.style.color = col; } }
   setW('wxpF', w.lvl >= TMAXL[n.tier] ? 1 : w.xp / wNeed(w)); setTxt('hGold', S.gold + ' oro');
   setTxt('bPn', String((S.inv.pocion || 0) + (S.inv.elixir || 0)));
   { const m = curMin(), on = !!m; if (hc.gon !== on) { hc.gon = on; $('bE').classList.toggle('hidden', !on); $('bS').classList.toggle('hidden', !on); $('genB').classList.toggle('hidden', !on); $('poseB').classList.toggle('hidden', !on); } if (on) { setW('genF', (P.en ?? 100) / 100); setW('poseF', (P.pb || 0) / 100); setTxt('bS', P.spCd > 0 ? Math.ceil(P.spCd) + ' s' : (P.pb || 0) >= 50 ? 'Técnica+' : 'Técnica'); { const pw = (P.pb || 0) >= 50, fl = (P.pb || 0) >= 100; if (hc.bspw !== pw) { hc.bspw = pw; $('bS').classList.toggle('pw', pw); } if (hc.pbf !== fl) { hc.pbf = fl; $('poseB').classList.toggle('full', fl); } } const op = P.en < 20 && !P.bar ? '.55' : '1'; if (hc.beo !== op) { hc.beo = op; $('bE').style.opacity = op; } } const sw = on && !!supMin(); if (hc.gsw !== sw) { hc.gsw = sw; $('bC').classList.toggle('hidden', !sw); } if (sw) { const so = P.swCd > 0 ? '.55' : '1'; if (hc.bco !== so) { hc.bco = so; $('bC').style.opacity = so; } } }
@@ -3743,9 +4398,9 @@ function advDialog() { const p = dq[0]; if (!p || p.o) return; dq.shift(); sfx('
 $('dlg').addEventListener('click', advDialog);
 
 // ================= menú =================
-let menuOpen = false, mTab = 'armas', menuW = 0, treeType = 'espada', menuNode = null, delArm = false;
+let menuOpen = false, mTab = 'armas', menuW = 0, treeType = 'aliento', menuNode = null, delArm = false;
 function updPause() { paused = !started || menuOpen || dlgOpen; }
-function tabs() { const t = [['armas', 'Armas'], ['arbol', 'Árbol'], ['equipo', 'Equipo'], ['esp', 'Espíritus'], ['bolsa', 'Bolsa'], ['heroe', 'Héroe'], ['mapa', 'Mapa']]; const th = townHere(); if (th >= 0) { t.push(['pueblo', 'Construir']); if (built(th, 'taller')) t.push(['forja', 'Forja']); } if (curZone === 0) t.push(['tienda', 'Tienda']); for (const x of XTABS) if (!x.when || x.when()) t.push([x.k, x.n]); t.push(['coop', 'Cooperativo'], ['ajustes', 'Ajustes']); return t; }
+function tabs() { const t = [['armas', 'Estilos'], ['arbol', 'Árbol'], ['equipo', 'Equipo'], ['esp', 'Espíritus'], ['bolsa', 'Bolsa'], ['heroe', 'Héroe'], ['mapa', 'Mapa']]; const th = townHere(); if (th >= 0) { t.push(['pueblo', 'Construir']); } if (curZone === 0) t.push(['tienda', 'Tienda']); for (const x of XTABS) if (!x.when || x.when()) t.push([x.k, x.n]); t.push(['coop', 'Cooperativo'], ['ajustes', 'Ajustes']); return t; }
 function openMenu(tab) {
   if (!started || P.dead) return; menuOpen = true; input.atkHeld = false; if (tab) mTab = tab; if ((mTab === 'tienda' && curZone !== 0) || ((mTab === 'pueblo' || mTab === 'forja') && townHere() < 0)) mTab = 'armas';
   menuW = clamp(menuW, 0, S.weapons.length - 1); if (tab === 'arbol' || !menuNode) { treeType = node(S.weapons[menuW]).type; menuNode = S.weapons[menuW].id; }
@@ -3761,7 +4416,7 @@ function wCard(w, i) {
   <div class="btns">${i !== S.eq ? `<button class="btn" data-a="eq:${i}">Equipar</button>` : ''}${i !== menuW ? `<button class="btn sec" data-a="sel:${i}">Mejorar esta</button>` : ''}${w.dur < wMaxDur(w) && S.inv.polvo ? `<button class="btn sec" data-a="fix:${i}">Reparar (polvo)</button>` : ''}<button class="btn sec" data-a="tree:${i}">Ver en el árbol</button></div></div>`;
 }
 function evoBox(w) {
-  const n = node(w); if (!n.children.length) return '<p class="mut">Esta arma ya alcanzó su forma legendaria.</p>';
+  const n = node(w); if (!n.children.length) return '<p class="mut">Este estilo ya alcanzó su forma legendaria.</p>';
   return n.children.map(cid => { const c = WEAP[cid], rows = reqCheck(w, cid), ok = rows.every(r => r.ok); return `<div class="card"><div class="wname"><img class="wico" src="${wURL(cid)}" alt="">${esc(c.name)}</div><div class="mut">${TIERN[c.tier]} · al evolucionar: ${matDesc(c.gain)}</div><ul class="req">${rows.map(r => `<li class="${r.ok ? 'y' : 'n'}">${r.ok ? '✓' : '✗'} ${STN[r.k]} ${r.need} (tienes ${r.have})</li>`).join('')}</ul>${ok ? `<button class="btn" data-a="evo:${cid}">Evolucionar</button>` : ''}</div>`; }).join('');
 }
 function tabArmas() {
@@ -3776,33 +4431,33 @@ function tabArbol() {
   const sel = S.weapons[menuW], cmp = node(sel).type === treeType ? sel : null;
   const own = S.weapons.map((w, i) => [w, i]).filter(([w]) => node(w).type === treeType);
   let lines = '', nodes = '';
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < TPL.length; i++) {
     const id = treeType + i, n = WEAP[id], x = TPOS[i][0] * 160, y = TPOS[i][1] * 58;
     for (const ch of n.children) { const c = WEAP[ch], x2 = TPOS[c.i][0] * 160, y2 = TPOS[c.i][1] * 58; const col = cmp && cmp.id === id ? (canEvolve(cmp, ch) ? '#7de38f' : '#7fb3ff') : (S.seen[id] && S.seen[ch] ? '#f0dfae' : '#3d4a4a'); lines += `<path d="M${x + 132} ${y + 25}H${x + 146}V${y2 + 25}H${x2}" stroke="${col}" stroke-width="2" fill="none"/>`; }
     let cls = 'node'; if (S.seen[id]) cls += ' seen'; if (cmp && cmp.id === id) cls += ' cur'; else if (cmp && node(cmp).children.includes(id)) cls += canEvolve(cmp, id) ? ' ok' : ' next'; if (menuNode === id) cls += ' pick';
-    const rq = i === 0 ? 'Arma inicial' : Object.entries(n.req).map(([k, v]) => (k === 'lvl' ? 'Nv ' : STN[k].slice(0, 3) + ' ') + v).join(' · ');
+    const rq = i === 0 ? 'Forma inicial' : Object.entries(n.req).map(([k, v]) => (k === 'lvl' ? 'Nv ' : STN[k].slice(0, 3) + ' ') + v).join(' · ');
     nodes += `<button class="${cls}" style="left:${x}px;top:${y}px" data-a="node:${id}"><img src="${wURL(id)}" alt=""><b>${esc(n.name)}</b>${rq}</button>`;
   }
   const n = WEAP[menuNode] && WEAP[menuNode].type === treeType ? WEAP[menuNode] : WEAP[treeType + '0'];
   let det = `<div class="card detail"><div class="wname"><img class="wico big" src="${wURL(n.id)}" alt="">${esc(n.name)}</div><div class="mut">${WTYPES[n.type].n} · ${TIERN[n.tier]} · nivel máximo ${TMAXL[n.tier]} · atributos hasta ${TCAP[n.tier]}</div>`;
-  if (n.i === 0) det += `<p>${esc(WTYPES[n.type].d)}</p>`;
+  det += tierTxt(n); if (n.i === 0) det += `<p>${esc(WTYPES[n.type].d)}</p>`;
   else {
     det += `<p>Al evolucionar suma ${matDesc(n.gain)} y vuelve a nivel 1 conservando todo lo ganado.</p><p class="mut">Viene de: ${n.parents.map(p => esc(WEAP[p].name)).join(' o ')}</p>`;
     if (cmp && node(cmp).children.includes(n.id)) { const rows = reqCheck(cmp, n.id); det += `<ul class="req">${rows.map(r => `<li class="${r.ok ? 'y' : 'n'}">${r.ok ? '✓' : '✗'} ${STN[r.k]} ${r.need} (tu ${esc(node(cmp).name)}: ${r.have})</li>`).join('')}</ul>`; if (canEvolve(cmp, n.id)) det += `<button class="btn" data-a="evo:${n.id}">Evolucionar ahora</button>`; }
-    else det += `<ul class="req">${Object.entries(n.req).map(([k, v]) => `<li>${STN[k]} ${v}</li>`).join('')}</ul>${cmp ? `<p class="mut">Tu ${esc(node(cmp).name)} no evoluciona directo a esta arma.</p>` : ''}`;
+    else det += `<ul class="req">${Object.entries(n.req).map(([k, v]) => `<li>${STN[k]} ${v}</li>`).join('')}</ul>${cmp ? `<p class="mut">Tu ${esc(node(cmp).name)} no evoluciona directo a esta forma.</p>` : ''}`;
   }
   if (n.children.length) det += `<p class="mut">Evoluciona a: ${n.children.map(c => esc(WEAP[c].name)).join(', ')}</p>`;
   det += '</div>';
-  return `<h2>Árbol evolutivo</h2><div class="btns" style="margin:0 0 6px">${Object.keys(WTYPES).map(t => `<button class="chip${t === treeType ? ' on' : ''}" data-a="ttype:${t}">${WTYPES[t].n}</button>`).join('')}</div>
-  <div class="mut">${own.length ? 'Comparando con: ' : `Aún no tienes ningún arma de tipo ${WTYPES[treeType].n.toLowerCase()}. ${shopWhere(treeType)}`}${own.map(([w, i]) => `<button class="chip${i === menuW ? ' on' : ''}" style="margin:2px" data-a="tw:${i}">${esc(node(w).name)} Nv ${w.lvl}</button>`).join('')}</div>
-  <div class="legend"><span class="lg-cur">tu arma</span><span class="lg-ok">lista para evolucionar</span><span class="lg-next">siguiente paso</span><span class="lg-seen">ya forjada</span><span class="lg-lock">por descubrir</span></div>
-  <div class="treewrap"><div class="tree"><svg width="772" height="456">${lines}</svg>${nodes}</div></div>${det}`;
+  return `<h2>Árbol de estilos</h2><div class="btns" style="margin:0 0 6px">${Object.keys(WTYPES).map(t => `<button class="chip${t === treeType ? ' on' : ''}" data-a="ttype:${t}">${WTYPES[t].n}</button>`).join('')}</div>
+  <div class="mut">${own.length ? 'Comparando con: ' : `Aún no aprendes ${WTYPES[treeType].n}. ${shopWhere(treeType)}`}${own.map(([w, i]) => `<button class="chip${i === menuW ? ' on' : ''}" style="margin:2px" data-a="tw:${i}">${esc(node(w).name)} Nv ${w.lvl}</button>`).join('')}</div>
+  <div class="legend"><span class="lg-cur">tu estilo</span><span class="lg-ok">lista para evolucionar</span><span class="lg-next">siguiente paso</span><span class="lg-seen">ya aprendida</span><span class="lg-lock">por descubrir</span></div>
+  <div class="treewrap"><div class="tree"><svg width="640" height="240">${lines}</svg>${nodes}</div></div>${det}`;
 }
 function tabBolsa() {
   const ks = Object.keys(S.inv), rel = RELICS.map((r, i) => S.relics[i + 1] ? `<div class="mat"><span><span class="dot" style="background:#ffe14a"></span>${esc(r.n)}<br><span class="mut">${esc(r.d)}</span></span></div>` : '').join('');
   const relH = `<h3>Objetos clave · ${relicCount()} de 5</h3>${rel ? `<div class="mats">${rel}</div>` : '<p class="mut">Aún no tienes reliquias. Hay una escondida en cada mazmorra.</p>'}`;
   if (!ks.length) return '<h2>Bolsa</h2><p class="mut">Tu bolsa está vacía.</p>' + relH;
-  return relH + `<h2 style="margin-top:12px">Bolsa</h2><div class="mats">${ks.map(k => { const it = ITEMS[k]; return `<div class="mat"><span><span class="dot" style="background:${it.mat ? matCol(it.mat) : '#ff8a7a'}"></span>${esc(it.n)} ×${S.inv[k]}<br><span class="mut">${it.mat ? 'Material: ' + matDesc(it.mat) : esc(it.d)}</span></span>${it.heal || it.repair ? `<button class="btn" data-a="use:${k}">${it.repair ? 'Reparar arma' : 'Usar'}</button>` : ''}${it.sell && curZone === 0 ? `<button class="btn sec" data-a="sell:${k}">Vender ${it.sell}</button>` : ''}</div>`; }).join('')}</div>`;
+  return relH + `<h2 style="margin-top:12px">Bolsa</h2><div class="mats">${ks.map(k => { const it = ITEMS[k]; return `<div class="mat"><span><span class="dot" style="background:${it.mat ? matCol(it.mat) : '#ff8a7a'}"></span>${esc(it.n)} ×${S.inv[k]}<br><span class="mut">${it.mat ? 'Material: ' + matDesc(it.mat) : esc(it.d)}</span></span>${it.heal || it.repair ? `<button class="btn" data-a="use:${k}">Usar</button>` : ''}${it.sell && curZone === 0 ? `<button class="btn sec" data-a="sell:${k}">Vender ${it.sell}</button>` : ''}</div>`; }).join('')}</div>`;
 }
 function tabHeroe() {
   const t = Math.floor(S.time), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60;
@@ -3822,8 +4477,8 @@ function drawBigMap() {
 }
 function shopWhere(t) { const s = SHOPW.find(x => WEAP[x[0]].type === t); return s ? 'Tobin la vende desde ' + TOWNS[s[2]].n + '.' : ''; }
 function tabTienda() {
-  return `<h2>Tienda de ${esc(TOWNS[shopTown()].npc[1][2])}</h2><p class="mut">Tienes ${S.gold} de oro. Tienda nivel ${shopLv() + 1} de 5${shopDisc() ? ', ' + Math.round(shopDisc() * 100) + '% de descuento por amistad y obras' : ''}. Comprar un arma nueva te deja explorar otra rama de su árbol. Hazte amigo del mercader y construye en el pueblo para que la tienda mejore: más descuento, Poción mayor y, más adelante, gemas raras.</p>
-  <h3>Armas</h3><div class="mats">${SHOPW.filter(x => x[2] <= Math.max(0, TOWNMAP[idx(P.x / 16 | 0, P.y / 16 | 0)] - 1)).map(([id, pr]) => `<div class="mat"><span>${esc(WEAP[id].name)}<br><span class="mut">${WTYPES[WEAP[id].type].n} · ${sp(pr)} oro</span></span><button class="btn" data-a="buyw:${id}" ${S.gold < sp(pr) || S.weapons.length >= MAXW ? 'disabled' : ''}>Comprar</button></div>`).join('')}</div>
+  return `<h2>Tienda de ${esc(TOWNS[shopTown()].npc[1][2])}</h2><p class="mut">Tienes ${S.gold} de oro. Tienda nivel ${shopLv() + 1} de 5${shopDisc() ? ', ' + Math.round(shopDisc() * 100) + '% de descuento por amistad y obras' : ''}. Hazte amigo del mercader y construye en el pueblo para que la tienda mejore: más descuento, Poción mayor y, más adelante, gemas raras.</p>
+  <div class="mats">${SHOPW.filter(x => x[2] <= Math.max(0, TOWNMAP[idx(P.x / 16 | 0, P.y / 16 | 0)] - 1)).map(([id, pr]) => `<div class="mat"><span>${esc(WEAP[id].name)}<br><span class="mut">${WTYPES[WEAP[id].type].n} · ${sp(pr)} oro</span></span><button class="btn" data-a="buyw:${id}" ${S.gold < sp(pr) || S.weapons.length >= MAXW ? 'disabled' : ''}>Comprar</button></div>`).join('')}</div>
   ${SHOPW.some(x => x[2] > Math.max(0, TOWNMAP[idx(P.x / 16 | 0, P.y / 16 | 0)] - 1)) ? '<p class="mut">En los pueblos que siguen en el camino, Tobin vende más tipos de armas.</p>' : ''}
   <h3>Equipo</h3><div class="mats">${SHOPG.map(id => `<div class="mat"><span><span class="dot" style="background:${GEAR[id].col}"></span>${esc(GEAR[id].n)} · ${sp(GEAR[id].price)} oro<br><span class="mut">${SLOTN[GEAR[id].slot]}: ${gearDesc(id)}</span></span><button class="btn" data-a="buyg:${id}" ${S.gold < sp(GEAR[id].price) ? 'disabled' : ''}>Comprar</button></div>`).join('')}</div>
   <h3>Objetos y materiales</h3><div class="mats">${SHOP.concat(shopExtra()).map(k => { const it = ITEMS[k]; return `<div class="mat"><span><span class="dot" style="background:${it.mat ? matCol(it.mat) : '#ff8a7a'}"></span>${esc(it.n)} · ${itemPrice(k)} oro<br><span class="mut">${it.mat ? matDesc(it.mat) : esc(it.d)} · tienes ${S.inv[k] || 0}</span></span><button class="btn" data-a="buy:${k}" ${S.gold < itemPrice(k) ? 'disabled' : ''}>Comprar</button></div>`; }).join('')}</div>`;
@@ -3832,7 +4487,7 @@ function tabAjustes() {
   return `<h2>Ajustes</h2><div class="btns"><button class="btn${AU.music ? '' : ' sec'}" data-a="mus">Música: ${AU.music ? 'sí' : 'no'}</button><button class="btn${AU.sfx ? '' : ' sec'}" data-a="sfxt">Efectos: ${AU.sfx ? 'sí' : 'no'}</button><button class="btn sec" data-a="save">Guardar ahora</button><button class="btn sec" data-a="fire">Volver a la hoguera</button><button class="btn sec" data-a="rep">Mantener Atacar: ${CTL.rep ? 'repite' : 'carga'}</button><button class="btn${PERF.eco ? '' : ' sec'}" data-a="eco">Ahorro de batería: ${PERF.eco ? 'sí' : 'no'}</button></div>
   <p class="mut">Volver a la hoguera te lleva junto al fuego del último pueblo donde descansaste, sin perder nada. Úsalo si quedas atrapado.</p>
   <p class="mut">El ahorro de batería limita el juego a 30 imágenes por segundo, acerca un poco la cámara y quita contornos, brillos y parte de las partículas. Se nota menos fluido pero gasta menos y va más parejo en celulares.</p>
-  <h3>Controles</h3><p>Pantalla táctil: arrastra en la mitad izquierda para moverte. Atacar sirve también para hablar y abrir cofres. Tres toques seguidos hacen un combo y el tercero pega más fuerte. Mantén Atacar hasta que brille y suelta para un golpe cargado (giro o disparo que atraviesa). Bloquear reduce el daño, y si lo tocas justo antes del golpe haces una parada: aturde al enemigo, devuelve proyectiles y tu siguiente ataque es un contraataque crítico. Rodar esquiva y Poción cura. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos mientras tenga energía (la barra morada); al soltar remata con un golpe fuerte. Técnica usa la habilidad especial de tu espíritu y se recarga sola. Si mantienes Técnica, Rocco posa y llena la barra dorada; al soltar, la técnica sale potenciada (si te golpean mientras posas, recibes más daño). Cambiar intercambia al instante tu espíritu del frente con el de apoyo, con un golpe de entrada, y cada uno guarda su propia recarga. Los jefes tienen guardia (la barra celeste): presiónalos hasta romperla y quedarán aturdidos y recibirán más daño.</p><p>Teclado: WASD o flechas para moverte, Espacio o J para atacar e interactuar, R para la ráfaga, T para la técnica (mantén para posar), C para cambiar de espíritu, F o U para bloquear, K o Mayús para rodar, Q para poción, Tab o I para el menú, M para la música.</p>
+  <h3>Controles</h3><p>Pantalla táctil: arrastra en la mitad izquierda para moverte. Atacar sirve también para hablar y abrir cofres. Tres toques seguidos hacen un combo y el tercero pega más fuerte. Mantén Atacar hasta que brille y suelta para un golpe cargado: con los puños, patada giratoria (o el Puño del Alba si tienes 35 de aliento); con la esfera, se queda girando en el extremo. Bloquear reduce el daño, y si lo tocas justo antes del golpe haces una parada: aturde al enemigo, devuelve proyectiles y tu siguiente ataque es un contraataque crítico. Rodar esquiva y Poción cura. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos mientras tenga energía (la barra morada); al soltar remata con un golpe fuerte. Técnica usa la habilidad especial de tu espíritu y se recarga sola. Si mantienes Técnica, Rocco posa y llena la barra dorada; al soltar, la técnica sale potenciada (si te golpean mientras posas, recibes más daño). Cambiar intercambia al instante tu espíritu del frente con el de apoyo, con un golpe de entrada, y cada uno guarda su propia recarga. Los jefes tienen guardia (la barra celeste): presiónalos hasta romperla y quedarán aturdidos y recibirán más daño.</p><p>Teclado: WASD o flechas para moverte, Espacio o J para atacar e interactuar, R para la ráfaga, T para la técnica (mantén para posar), C para cambiar de espíritu, X para cambiar de estilo, F o U para bloquear, K o Mayús para rodar, Q para poción, Tab o I para el menú, M para la música.</p>
   <p class="mut">La partida se guarda sola cada minuto, al descansar en la fogata y al vencer a un guardián. Se guarda solo en este navegador. Si sales del juego dentro de una mazmorra, vuelves a su entrada.</p>
   ${!APP_OK ? '' : '<h3>App</h3>'}${!APP_OK ? '' : isApp() ? '<p class="mut">Estás jugando en la app instalada. Funciona sin internet, salvo el cooperativo.</p>' : `<p class="mut">Instala el juego para abrirlo desde un ícono, en pantalla completa y sin internet. Tu partida se mantiene.</p><div class="btns"><button class="btn${installEvt ? '' : ' sec'}" data-a="install">Instalar como app</button></div>`}
   ${saveBox()}<h3>Partida</h3><button class="btn sec" style="border-color:#ff7a6a" data-a="${delArm ? 'del2' : 'del'}">${delArm ? 'Toca otra vez para borrar todo' : 'Borrar partida'}</button>`;
@@ -3869,7 +4524,7 @@ function menuAct(a) {
   else if (k === 'fire') { closeMenu(); goToFire(); return; }
   else if (XACTS[k]) XACTS[k](v);
   else if (SYSACTS.includes(k)) sysAct(k, v);
-  else if (k[0] === 'm' && ['msel', 'mlead', 'msup', 'mfeed', 'mnode', 'mevo'].includes(k)) espAct(k, v);
+  else if (k[0] === 'm' && ['msel', 'mlead', 'msup', 'mfeed', 'mnode', 'mevo', 'mpt', 'mawk'].includes(k)) espAct(k, v);
   else if (k === 'del') delArm = true;
   else if (k === 'del2') { try { localStorage.removeItem(SKEY); localStorage.removeItem(OLDKEY); } catch (e) { } location.reload(); return; }
   renderMenu();
@@ -3893,13 +4548,13 @@ function readSave() {
 function sanitize(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.weapons)) return null;
   const s = Object.assign(newSave(), d);
-  s.weapons = s.weapons.filter(w => w && WEAP[w.id]).map(w => ({ id: w.id, lvl: w.lvl | 0 || 1, xp: +w.xp || 0, pm: w.pm | 0, dur: w.dur === undefined ? MAXDUR[WEAP[w.id].tier] : clamp(w.dur | 0, 0, MAXDUR[WEAP[w.id].tier]), s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0 }, w.s) }));
-  if (!s.weapons.length) s.weapons = [newWeapon('espada0')];
+  s.weapons = migrarEstilos(s).filter(w => w && WEAP[w.id]).map(w => ({ id: w.id, lvl: w.lvl | 0 || 1, xp: +w.xp || 0, pm: w.pm | 0, dur: w.dur === undefined ? MAXDUR[WEAP[w.id].tier] : clamp(w.dur | 0, 0, MAXDUR[WEAP[w.id].tier]), v2: 1, s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0, vel: 0, ran: 0, cri: 0 }, w.s) }));
+  if (!s.weapons.length) s.weapons = [newWeapon('aliento0')];
   s.eq = clamp(s.eq | 0, 0, s.weapons.length - 1); for (const k in s.inv) if (!ITEMS[k]) delete s.inv[k];
   for (const k of ['dun', 'relics', 'bosses', 'chests', 'seen']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
   s.spawn = clamp(s.spawn | 0, 0, TOWNS.length - 1);
   if (!s.gear || typeof s.gear !== 'object') s.gear = {}; for (const sl of ['armor', 'ring', 'amulet']) if (!GEAR[s.gear[sl]] || GEAR[s.gear[sl]].slot !== sl) s.gear[sl] = null; s.gearInv = Array.isArray(s.gearInv) ? s.gearInv.filter(id => GEAR[id]) : []; for (const k of ['builds', 'harv']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
-  if (!Array.isArray(s.minions)) s.minions = []; s.minions = s.minions.filter(m => m && MF[m.f]).map(m => ({ f: m.f, lvl: clamp(m.lvl | 0 || 1, 1, MLVLMAX), xp: Math.max(0, +m.xp || 0) })); if (!s.mseen || typeof s.mseen !== 'object') s.mseen = {}; s.mq = s.minions.length ? clamp(s.mq | 0, 0, s.minions.length - 1) : -1;
+  if (!Array.isArray(s.minions)) s.minions = []; s.minions = migrarEsp(s.minions).filter(m => MF[m.f]); if (!s.mseen || typeof s.mseen !== 'object') s.mseen = {}; s.mq = s.minions.length ? clamp(s.mq | 0, 0, s.minions.length - 1) : -1;
   const rg = inb(s.x / 16 | 0, s.y / 16 | 0) && s.y < WH * 16 ? cellReg(s.x / 16 | 0, s.y / 16 | 0) : -1, okReg = rg === 0 || (rg > 0 && s.bosses[BOSSES[rg - 1].id]);
   if (!okReg || !inb(s.x / 16 | 0, s.y / 16 | 0) || s.y >= WH * 16 || solidT(s.x / 16 | 0, s.y / 16 | 0)) { const t = TOWNS[s.spawn]; s.x = t.x * 16 + 8; s.y = (t.y + 2) * 16 + 8; }
   XSAN.forEach(f => f(s));
@@ -3910,7 +4565,7 @@ function sanitize(d) {
 let touchUI = false;
 function enableTouch() { if (touchUI) return; touchUI = true; if (started) $('touch').classList.remove('hidden'); }
 if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) touchUI = true;
-const KEYMAP = { KeyF: 'blk', KeyU: 'blk', Space: 'atk', KeyJ: 'atk', KeyE: 'atk', Enter: 'atk', KeyK: 'roll', ShiftLeft: 'roll', ShiftRight: 'roll', KeyL: 'roll', KeyQ: 'pot', KeyR: 'gb', KeyT: 'gs', KeyC: 'gc' };
+const KEYMAP = { KeyF: 'blk', KeyU: 'blk', Space: 'atk', KeyJ: 'atk', KeyE: 'atk', Enter: 'atk', KeyK: 'roll', ShiftLeft: 'roll', ShiftRight: 'roll', KeyL: 'roll', KeyQ: 'pot', KeyR: 'gb', KeyT: 'gs', KeyC: 'gc', KeyX: 'sx' };
 addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) { if (e.code === 'Enter') e.target.blur(); return; }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
@@ -3920,7 +4575,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') { AU.music = !AU.music; setAudioPrefs(); toast('Música: ' + (AU.music ? 'sí' : 'no')); return; }
   if (menuOpen || !started) return;
   input.keys[e.code] = true; const a = KEYMAP[e.code];
-  if (a === 'atk') { if (!e.repeat) input.atk = true; input.atkHeld = true; } else if (a === 'blk') input.blk = true; else if (a === 'roll') input.roll = true; else if (a === 'pot' && !e.repeat) input.pot = true; else if (a === 'gb') input.gb = true; else if (a === 'gs' && !e.repeat) input.gsDown = true; else if (a === 'gc' && !e.repeat) input.gc = true;
+  if (a === 'atk') { if (!e.repeat) input.atk = true; input.atkHeld = true; } else if (a === 'blk') input.blk = true; else if (a === 'roll') input.roll = true; else if (a === 'pot' && !e.repeat) input.pot = true; else if (a === 'gb') input.gb = true; else if (a === 'gs' && !e.repeat) input.gsDown = true; else if (a === 'gc' && !e.repeat) input.gc = true; else if (a === 'sx' && !e.repeat) input.sx = true;
 });
 addEventListener('keyup', e => { input.keys[e.code] = false; if (KEYMAP[e.code] === 'atk') input.atkHeld = false; if (KEYMAP[e.code] === 'blk') input.blk = false; if (KEYMAP[e.code] === 'gb') input.gb = false; if (KEYMAP[e.code] === 'gs') input.gsUp = true; });
 addEventListener('blur', () => { input.keys = {}; input.atkHeld = false; input.blk = false; input.gb = false; if (P.gsHold) input.gsUp = true; input.mx = input.my = 0; });
@@ -3939,6 +4594,7 @@ tbtn('bP', () => { input.pot = true; });
 tbtn('bE', () => { if (dlgOpen) return; input.gb = true; }, () => { input.gb = false; });
 tbtn('bS', () => { if (dlgOpen) return; input.gsDown = true; }, () => { input.gsUp = true; });
 tbtn('bC', () => { if (dlgOpen) return; input.gc = true; });
+tbtn('bX', () => { if (dlgOpen) return; input.sx = true; });
 addEventListener('touchstart', () => enableTouch(), { passive: true });
 document.addEventListener('contextmenu', e => { if (e.target.closest('#touch')) e.preventDefault(); });
 
@@ -4012,19 +4668,20 @@ function beginPlay(save) {
       ...(S.migrated ? [{ n: 'Anciana Merel', t: 'El valle cambió, pero tú conservas tu nivel, tus armas y tu bolsa. El camino empieza otra vez desde Alba.' }] : []),
       { n: 'Anciana Merel', t: '¿Sientes ese frío en la espalda? Cuando la Llama se apagó, algo despertó dentro de ti: un espíritu de combate. Se llama Eco Pálido y aparece detrás de ti cuando peleas.' },
       { n: 'Anciana Merel', t: 'Ahora es débil y tímido. Pero cada guardián que liberes en el fondo de su caverna dejará su alma contigo y despertará en ti un espíritu nuevo, mucho más fuerte.' },
-      { n: 'Anciana Merel', t: touchUI ? 'Arrastra en la mitad izquierda de la pantalla para moverte. Atacar usa tu arma. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos; Técnica usa su habilidad especial. Rodar esquiva y Poción cura.' : 'Muévete con WASD o las flechas. Espacio ataca y sirve para hablar. Mantén R para la ráfaga de tu espíritu y toca T para su técnica. F bloquea, K o Mayús rueda, Q usa una poción y Tab abre el menú.' },
+      { n: 'Anciana Merel', t: touchUI ? 'Arrastra en la mitad izquierda de la pantalla para moverte. Atacar lanza tus puños. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos; Técnica usa su habilidad especial. Rodar esquiva y Poción cura.' : 'Muévete con WASD o las flechas. Espacio ataca y sirve para hablar. Mantén R para la ráfaga de tu espíritu y toca T para su técnica. F bloquea, K o Mayús rueda, Q usa una poción y Tab abre el menú.' },
       { n: 'Rocco', t: 'Un espíritu detrás de mí... Bien. Entonces que Umbra se prepare, porque no pienso pararme a medias.' },
+      { n: 'Anciana Merel', t: 'Y no pelees solo con los puños desnudos. En Alba viven dos maestros: el Maestro Tadeo enseña a respirar para que tus golpes peguen más fuerte, y Valka la Lanzadora pelea con una esfera de acero que vuelve sola a su mano. Búscalos antes de bajar.' },
       { n: 'Anciana Merel', t: 'Un consejo de vieja guerrera: mantén Atacar para cargar un golpe fuerte, y bloquea justo cuando te vayan a golpear. Esa parada deja al enemigo aturdido y abierto a un contraataque.' },
       { n: 'Anciana Merel', t: 'Tu Espada de Rama crecerá contigo. Habla con Dalia, la herrera, para aprender a hacerla evolucionar.' },
-      { n: 'Anciana Merel', t: 'La ráfaga gasta la energía de tu espíritu, la barra morada bajo tu arma. Se llena sola cuando no la usas. Y si te quedas quieto un momento... ya verás: los que llevan un espíritu dentro tienen una forma muy particular de pararse.' },
-      { n: 'Anciana Merel', t: 'Ten cuidado: los monstruos de ahora no perdonan. Esquiva rodando, cuida tus pociones y repara tu arma antes de que se rompa.' },
+      { n: 'Anciana Merel', t: 'La ráfaga gasta la energía de tu espíritu, la barra morada bajo tu estilo. Se llena sola cuando no la usas. Y si te quedas quieto un momento... ya verás: los que llevan un espíritu dentro tienen una forma muy particular de pararse.' },
+      { n: 'Anciana Merel', t: 'Ten cuidado: los monstruos de ahora no perdonan. Esquiva rodando, cuida tus pociones y no olvides respirar.' },
     ], null);
     giveMin('eco', true); saveGame();
   } else if (!S.minions.some(m => MF[m.f].type === 'eco')) setTimeout(() => toast('La Anciana Merel de Alba tiene un regalo para ti', 'evo'), 1200);
 }
 function showEnding() {
   const el = $('ending'); el.classList.remove('hidden');
-  el.innerHTML = `<div class="panel" style="padding:20px;max-width:520px"><h2 style="font-size:30px">La Llama del Alba vuelve a arder</h2><p>Rocco derrotó a Umbra y reencendió la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class="mut">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${S.minions.length} de 6 espíritus despertados · ${Object.keys(S.seen).length} armas forjadas</p><p>Aún quedan espíritus por llevar a su forma plena y armas legendarias por forjar.</p><button class="btn" id="endOk">Seguir explorando</button></div>`;
+  el.innerHTML = `<div class="panel" style="padding:20px;max-width:520px"><h2 style="font-size:30px">La Llama del Alba vuelve a arder</h2><p>Rocco derrotó a Umbra y reencendió la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class="mut">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${S.minions.length} de 6 espíritus despertados · ${Object.keys(S.seen).filter(k => WEAP[k]).length} de 28 formas de estilo</p><p>Aún quedan espíritus por llevar a su forma plena y formas de estilo por aprender.</p><button class="btn" id="endOk">Seguir explorando</button></div>`;
   $('endOk').onclick = () => { el.classList.add('hidden'); saveGame(); };
 }
 function boot(hd) {
@@ -4038,7 +4695,7 @@ function boot(hd) {
   $('tNew').onclick = () => { if (sv && !$('tNew').dataset.sure) { $('tNew').dataset.sure = 1; $('tNew').textContent = 'Toca otra vez: se borra tu partida'; return; } beginPlay(null); };
   tc.onclick = () => beginPlay(sv);
   $('tInstall').onclick = () => doInstall(); updInstallBtn();
-  $('tHelp').innerHTML = touchUI ? '<span>Mejor en horizontal. Arrastra a la izquierda para moverte.</span><span>Atacar, Ráfaga, Técnica (mantén para posar), Cambiar, Bloquear, Rodar y Poción a la derecha.</span>' : '<span>WASD o flechas: moverse · Espacio: atacar y hablar · R: ráfaga · T: técnica (mantén: pose) · C: cambiar</span><span>F: bloquear · K: rodar · Q: poción · Tab: menú · M: música</span>';
+  $('tHelp').innerHTML = touchUI ? '<span>Mejor en horizontal. Arrastra a la izquierda para moverte.</span><span>Atacar, Ráfaga, Técnica (mantén para posar), Cambiar, Estilo, Bloquear, Rodar y Poción a la derecha.</span>' : '<span>WASD o flechas: moverse · Espacio: atacar y hablar · R: ráfaga · T: técnica (mantén: pose) · C: cambiar · X: estilo</span><span>F: bloquear · K: rodar · Q: poción · Tab: menú · M: música</span>';
   requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(() => S ? { save: JSON.parse(JSON.stringify(Object.assign({}, S, DUN ? { x: DUN.ret[0], y: DUN.ret[1] } : { x: P.x, y: P.y }))) } : {});

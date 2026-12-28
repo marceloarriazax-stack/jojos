@@ -21,15 +21,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datos
 
 # ---------------- supuestos: cómo llega Rocco a cada jefe ----------------
-# arma: tipo, ataque del arma (w.s.atq), puntos de elemento sumados; armadura y anillo del equipo;
+# arma: estilo de lucha (aliento u orbita), su ataque (w.s.atq) y su forma (0 a 4), puntos de elemento sumados; armadura y anillo;
 # espíritu: el más nuevo que tiene y su nivel; pociones y elixires que lleva.
 PERFILES = [
-    dict(arma='espada', atq=20, elem=6, armadura='tunica', anillo=None, espiritu='eco', mlvl=9, pociones=4, elixires=0),
-    dict(arma='espada', atq=30, elem=15, armadura='jubon', anillo='cobre', espiritu='vendaval', mlvl=10, pociones=5, elixires=0),
-    dict(arma='espada', atq=40, elem=24, armadura='cota', anillo='cobre', espiritu='espina', mlvl=11, pociones=6, elixires=1),
-    dict(arma='espada', atq=52, elem=40, armadura='coraza', anillo='brasa', espiritu='monarca', mlvl=12, pociones=6, elixires=1),
-    dict(arma='espada', atq=64, elem=55, armadura='vigia', anillo='brasa', espiritu='furia', mlvl=13, pociones=6, elixires=2),
-    dict(arma='espada', atq=72, elem=65, armadura='egida', anillo='vientos', espiritu='instante', mlvl=14, pociones=8, elixires=2),  # Umbra, jefe final
+    dict(arma='aliento', forma=0, atq=20, elem=6, armadura='tunica', anillo=None, espiritu='eco', mlvl=9, pociones=4, elixires=0),
+    dict(arma='aliento', forma=1, atq=30, elem=15, armadura='jubon', anillo='cobre', espiritu='vendaval', mlvl=10, pociones=5, elixires=0),
+    dict(arma='aliento', forma=2, atq=40, elem=24, armadura='cota', anillo='cobre', espiritu='espina', mlvl=11, pociones=6, elixires=1),
+    dict(arma='aliento', forma=2, atq=52, elem=40, armadura='coraza', anillo='brasa', espiritu='monarca', mlvl=12, pociones=6, elixires=1),
+    dict(arma='aliento', forma=3, atq=64, elem=55, armadura='vigia', anillo='brasa', espiritu='furia', mlvl=13, pociones=6, elixires=2),
+    dict(arma='aliento', forma=3, atq=72, elem=65, armadura='egida', anillo='vientos', espiritu='instante', mlvl=14, pociones=8, elixires=2),  # Umbra, jefe final
 ]
 # tipos de jugador: cuánto tiempo está cerca para pegar, cuántos golpes recibe (1 = lo normal),
 # si usa bien la ráfaga y si posa antes de la técnica
@@ -75,12 +75,18 @@ class Rocco:
         self.atk_pct = stat_equipo(d, p, 'atk') + self.fil * 4
         wt = d['WTYPES'][p['arma']]; self.wt = wt
         self.golpe = (2 + nivel + p['atq']) * wt['mul'] + p['elem'] * .5 * .6 * wt['mul']
+        # Aliento del Alba: con la barra a medio llenar en promedio (60%) pega más y recibe menos daño.
+        # La Órbita de Acero pega a la ida y a la vuelta, pero cada lanzamiento tarda más.
+        forma = p.get('forma', 1)
+        if p['arma'] == 'aliento': self.golpe *= 1 + .6 * (.15 + .05 * forma); self.def_al = 1 - .6 * (.1 + .03 * forma)
+        else: self.def_al = 1
+        if wt.get('ball'): self.golpe *= 1.8
         self.critico = (wt.get('crit') or .08) + stat_equipo(d, p, 'crit') / 100
 
 
 def dmg_espiritu(d, tipo, mlvl):
-    g = d['G']; tier = 2 if mlvl >= g['nivel_pleno'] else 1 if mlvl >= g['nivel_despertado'] else 0
-    mul = [1, g['mult_despertado'], g['mult_pleno']][tier]
+    g = d['G']; tier = 3 if mlvl >= g.get('nivel_supremo', 35) else 2 if mlvl >= g['nivel_pleno'] else 1 if mlvl >= g['nivel_despertado'] else 0
+    mul = [1, g['mult_despertado'], g['mult_pleno'], g.get('mult_supremo', 2.3)][tier]
     return (3 + mlvl * .9) * d['MT'][tipo]['dmg'] * mul * g['danio_espiritus'], tier
 
 
@@ -131,7 +137,7 @@ def pelea_jefe(d, b, p, j, nivel, rng):
     def recibir(m, n=1):
         nonlocal vida, inv
         for _ in range(n):
-            dd = max(1, round(A * m * rng.uniform(.9, 1.1) - R.defensa * .45))
+            dd = max(1, round(A * R.def_al * m * rng.uniform(.9, 1.1) - R.defensa * .45))
             if shield > 0: dd = max(1, round(dd * .6))
             vida -= dd
             if vida <= 0: return
@@ -150,7 +156,7 @@ def pelea_jefe(d, b, p, j, nivel, rng):
         dazed -= dt; frozen -= dt
         # ---- Rocco ataca con el arma ----
         if atk_cd <= 0:
-            atk_cd = R.wt['cd'] * 1.4  # en el juego, entre combo y combo pasa un poco más que la espera del arma
+            atk_cd = R.wt['cd'] * (2.2 if R.wt.get('ball') else 1.4)  # en el juego, entre combo y combo pasa un poco más que la espera; la esfera además tiene que volver
             if rng.random() < cerca:
                 combo = combo % 3 + 1; m = 1.45 if combo == 3 else 1
                 c = 1.6 if rng.random() < R.critico else 1

@@ -8,8 +8,8 @@ module.exports = async (t) => {
   const out = [];
   for (const c of JSON.parse(process.env.CASOS)) {
     const k = c.jefe;
-    t.ev(`S.lvl=${c.nivel}; S.hp=maxHp(); S.weapons[0] = newWeapon('${c.arma}0'); S.eq = 0; S.weapons[0].s.atq=${c.atq}; S.minions=[]; S.mq=-1; S.mq2=-1; S.bosses={};
-      giveMin('${c.espiritu}',true); S.minions[S.mq].lvl=${c.mlvl}; S.minions[S.mq].f='${c.espiritu}' + gRankFor(${c.mlvl}); spawnMin();
+    t.ev(`S.lvl=${c.nivel}; S.hp=maxHp(); S.weapons = [newWeapon('${c.arma}0')]; S.eq = 0; S.weapons[0].s.atq=${c.atq}; S.styl = { aliento: 1, orbita: 1 }; P.al = 60; S.minions=[]; S.mq=-1; S.mq2=-1; S.bosses={};
+      giveMin('${c.espiritu}',true); S.minions[S.mq].lvl=${c.mlvl}; S.minions[S.mq].f=mfId('${c.espiritu}', Array(gRankFor(${c.mlvl})).fill(MDEF['${c.espiritu}'])); spawnMin();
       DUN={z:${k + 1},fl:DFL[${k}],key:false,ret:[P.x,P.y],elite:false}; buildFloor(); enemies=[]; boss=null;
       P.x = DUN.bossRoom[0]; P.y = DUN.bossRoom[1] + 36; P.inv = 0; P.en = 100; P.spCd = 0;`);
     let tt = 0, visto = false, max = 0, fin = false; const N = 60 * (+process.env.SEG || 45);

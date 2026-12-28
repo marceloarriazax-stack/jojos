@@ -20,7 +20,7 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit('Falta la librería openpyxl. Instálala con: python3 -m pip install openpyxl')
 
-# (encabezado, ruta dentro del dato, tipo). Tipos: id, txt, num, int, lst (lista con comas), ro (solo mirar)
+# (encabezado, ruta dentro del dato, tipo). Tipos: id, txt, num, int, opt (número que puede quedar vacío), lst (lista con comas), ro (solo mirar)
 HOJAS = {
     'Espíritus': ('MT', [
         ('id', 'id', 'id'), ('Nombre', 'n', 'txt'), ('Papel', 'role', 'txt'), ('Elemento', 'el', 'ro'),
@@ -38,10 +38,13 @@ HOJAS = {
         ('Daño de fuego (×)', 'aff.f', 'num'), ('Daño de hielo (×)', 'aff.h', 'num'), ('Daño de rayo (×)', 'aff.r', 'num'),
         ('Daño de viento (×)', 'aff.v', 'num'), ('Daño de luz (×)', 'aff.l', 'num'),
         ('Ayudantes que llama', 'minion', 'ro'), ('Ataques', 'pat', 'ro')]),
-    'Armas': ('WTYPES', [
+    'Estilos': ('WTYPES', [
         ('id', 'id', 'id'), ('Nombre', 'n', 'txt'), ('Daño (×)', 'mul', 'num'), ('Espera entre golpes (s)', 'cd', 'num'),
-        ('Alcance (px)', 'reach', 'num'), ('Ancho del golpe (rad)', 'arc', 'num'), ('Empuje', 'kb', 'num'),
-        ('Crítico (vacío = 0,08)', 'crit', 'num'), ('Ataque inicial', '@WSTART.atq', 'int'), ('Descripción', 'd', 'txt')]),
+        ('Alcance del puño (px)', 'reach', 'opt'), ('Ancho del golpe (rad)', 'arc', 'opt'), ('Empuje', 'kb', 'num'),
+        ('Crítico (vacío = 0,08)', 'crit', 'num'), ('Ataque inicial', '@WSTART.atq', 'int'),
+        ('Aliento por golpe', 'alGolpe', 'opt'), ('Aliento por segundo', 'alRitmo', 'opt'), ('Aliento extra quieto (por s)', 'alQuieto', 'opt'),
+        ('Aliento que gasta el Puño del Alba', 'alCarga', 'opt'), ('Alcance de la esfera (px)', 'alcance', 'opt'),
+        ('Ida de la esfera (s)', 'vel', 'opt'), ('Giro de la esfera cargada (s)', 'giro', 'opt'), ('Descripción', 'd', 'txt')]),
     'Zonas': ('ZONES', [
         ('id', 'id', 'id'), ('Nombre', 'n', 'txt'), ('Nivel mínimo', 'lv.0', 'int'), ('Nivel máximo', 'lv.1', 'int'),
         ('Enemigos (separados por coma)', 'en', 'lst'), ('Subtítulo', 's', 'txt')]),
@@ -49,7 +52,7 @@ HOJAS = {
 LEEME = [
     'Planilla de estadísticas de Destino Indomable',
     '',
-    'Cambia los números de las hojas Espíritus, Enemigos, Jefes, Armas, Zonas y Ajustes globales.',
+    'Cambia los números de las hojas Espíritus, Enemigos, Jefes, Estilos, Zonas y Ajustes globales.',
     'Después arma el juego con:  python3 build.py   (index.html queda con tus números).',
     'Las columnas grises son solo para mirar: el juego no las lee. No cambies la columna id.',
     '',
@@ -58,6 +61,8 @@ LEEME = [
     '- Vida de un jefe = Vida × 1,9. Ataque de un jefe = Ataque × 1,25.',
     '- Daño a Rocco = ataque del golpe − defensa × 0,45 (defensa = 1 + 0,8 por nivel, más la armadura).',
     '- Daño del espíritu por golpe = (3 + 0,9 × nivel del espíritu) × Daño (×) × despertar.',
+    '- Golpe de Rocco = (2 + nivel + ataque del estilo) × Daño (×). Con el aliento lleno, el Aliento del Alba pega 15% más (más según su forma).',
+    '- Estilos: las columnas que no usa un estilo quedan vacías (por ejemplo, el alcance del puño en la Órbita de Acero).',
     '- Columnas "Daño de fuego (×)" y parecidas: 2 = débil a ese elemento, 0,25 = resiste, 0 = inmune, vacío = normal.',
     '- Zonas: el nivel de los enemigos sale al azar entre el mínimo y el máximo.',
     '',
@@ -96,8 +101,17 @@ def exportar(ruta=datos.PLANILLA, forzar=False):
     for i, t in enumerate(LEEME, 1):
         ws.cell(i, 1, t).font = Font(bold=(i == 1), size=14 if i == 1 else 11)
     ws.column_dimensions['A'].width = 110
-    for hoja, (tabla, cols) in HOJAS.items():
-        w = wb.create_sheet(hoja)
+    for hoja in HOJAS:
+        _hoja(wb, hoja, d)
+    _globales(wb, d)
+    os.makedirs(os.path.dirname(ruta), exist_ok=True); wb.save(ruta)
+    return ruta
+
+
+def _hoja(wb, hoja, d, pos=None):
+    tabla, cols = HOJAS[hoja]
+    w = wb.create_sheet(hoja, pos)
+    if True:
         for c, (h, ruta_c, tipo) in enumerate(cols, 1):
             x = w.cell(1, c, h); x.font = Font(bold=True); x.alignment = Alignment(wrap_text=True, vertical='top')
             x.fill = GRIS if tipo in ('ro', 'id') else AMARILLO
@@ -112,14 +126,31 @@ def exportar(ruta=datos.PLANILLA, forzar=False):
                 if tipo in ('ro', 'id'): x.fill = GRIS
                 if tipo in ('txt',): x.alignment = Alignment(wrap_text=True, vertical='top')
         w.freeze_panes = 'B2'; w.row_dimensions[1].height = 32
+    return w
+
+
+def _globales(wb, d):
     w = wb.create_sheet('Ajustes globales')
     for c, h in enumerate(['clave', 'Valor', 'Qué hace'], 1):
         x = w.cell(1, c, h); x.font = Font(bold=True); x.fill = AMARILLO if h == 'Valor' else GRIS
     for r, (k, v, txt) in enumerate(datos.GLOBALES, 2):
         w.cell(r, 1, k).fill = GRIS; w.cell(r, 2, d['G'][k]); w.cell(r, 3, txt).fill = GRIS
     w.column_dimensions['A'].width = 20; w.column_dimensions['C'].width = 80
-    os.makedirs(os.path.dirname(ruta), exist_ok=True); wb.save(ruta)
-    return ruta
+
+
+def migrar(ruta=datos.PLANILLA):
+    """Planillas hechas cuando Rocco usaba armas: cambia la hoja Armas por la hoja Estilos (con los números
+    del código) y actualiza el Léeme. No toca las demás hojas. Devuelve True si cambió algo."""
+    wb = openpyxl.load_workbook(ruta)
+    if 'Estilos' in wb.sheetnames: return False
+    pos = wb.sheetnames.index('Armas') if 'Armas' in wb.sheetnames else None
+    if pos is not None: del wb['Armas']
+    _hoja(wb, 'Estilos', datos.cargar(con_planilla=False), pos)
+    if 'Léeme' in wb.sheetnames:
+        ws = wb['Léeme']
+        for r in range(1, ws.max_row + 1): ws.cell(r, 1).value = None
+        for i, t in enumerate(LEEME, 1): ws.cell(i, 1, t).font = Font(bold=(i == 1), size=14 if i == 1 else 11)
+    wb.save(ruta); return True
 
 
 class ErrorPlanilla(Exception):
@@ -179,7 +210,7 @@ def leer(ruta=datos.PLANILLA):
                     if not v: raise ErrorPlanilla(f'Hoja {hoja}, fila {nf}: la zona necesita al menos un enemigo')
                 else:
                     if v is None or str(v).strip() == '':
-                        if ruta_c.startswith('aff.'): continue  # vacío = normal
+                        if ruta_c.startswith('aff.') or tipo == 'opt': continue  # vacío = normal o no se usa
                         if ruta_c == 'crit': v = 0  # el juego usa 0,08 cuando no hay valor
                         else: raise ErrorPlanilla(f'Hoja {hoja}, fila {nf}, columna "{h}": falta un número')
                     else:

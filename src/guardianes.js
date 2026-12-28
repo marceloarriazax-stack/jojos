@@ -1,6 +1,7 @@
 // ================= espíritus guardianes (aparecen detrás del héroe, golpean en ráfaga y despiertan) =================
 // Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte. Cada espíritu sube de nivel y
-// despierta dos veces (Nv 10 y Nv 25), con más poder y un dibujo más elaborado.
+// despierta tres veces (Nv 10, 25 y 35). En cada despertar eliges el camino con sus atributos (velocidad,
+// ataque, rango, crítico): 4 formas, luego 16 combinaciones y 64 formas finales, cada una con su propio dibujo.
 const MT = {
   eco: { n: 'Eco Pálido', role: 'Espíritu inicial', el: null, dmg: .62, rate: .095, reach: 22, arc: .9, auto: 1.7, size: 56,
     d: 'Un espíritu tímido y delgado, de máscara sin rostro. Sus puños son livianos, pero nunca te deja solo.',
@@ -28,20 +29,56 @@ const MT = {
     pal: { b: '#bfe6f8', d: '#3e6e9c', a: '#ffffff', g: '#9fe8ff', e: '#1a3a6a' } },
 };
 const GORDER = ['eco', 'vendaval', 'espina', 'monarca', 'furia', 'instante'];
-const MTIER = ['Latente', 'Despertado', 'Pleno'], MMUL = [1, 1.35, 1.8], MRANK = [1, 10, 25], MLVLMAX = 40;
+const MTIER = ['Latente', 'Despertado', 'Pleno', 'Supremo'], MMUL = [1, 1.35, 1.8, 2.3], MRANK = [1, 10, 25, 35], MLVLMAX = 40;
+// árbol de despertares: el mismo camino de atributos que los estilos (RAMAS, pathIdx, RPESO)
+const MREQ = [[8], [16, 10], [28, 18, 12]], MPTS = 2; // puntos de atributo por nivel del espíritu
+const MRC = ['#6ff0ff', '#ff5a3a', '#9ef07a', '#ffe14a']; // color de cada atributo: velocidad, ataque, rango, crítico
+const MLET = 'varc';
+const MTIT1 = ['Veloz', 'Fuerte', 'Distante', 'Letal'];
+const MTIT2 = ['Relámpago', 'Torbellino', 'Estela', 'Aguijón', 'Martillo', 'Titán', 'Sismo', 'Quebrador', 'Cometa', 'Cañón', 'Horizonte', 'Halcón', 'Destello', 'Verdugo', 'Francotirador', 'Filo'];
+const mfId = (ty, p) => p.length ? ty + ':' + p.map(b => MLET[b]).join('') : ty + '0';
+const mTitle = p => p.length === 1 ? MTIT1[p[0]] : p.length === 2 ? MTIT2[p[0] * 4 + p[1]] : MTIT2[p[0] * 4 + p[1]] + ' ' + NOMBRES_EST.aliento.t3[p[0]][p[2]];
+function mReqOf(p) { const r = { lvl: 0 }; if (!p.length) return r; r.lvl = MRANK[p.length]; p.forEach((b, j) => { const k = RAMAS[b]; r[k] = (r[k] || 0) + MREQ[p.length - 1][j]; }); return r; }
+function mPalOf(ty, p) { const b = MT[ty].pal; if (!p.length) return b; return Object.assign({}, b, { g: mixC(b.g, MRC[p[p.length - 1]], .5), r: MRC[p[0]], r2: MRC[p[1] ?? p[0]], r3: MRC[p[2] ?? p[1] ?? p[0]] }); }
+function mixC(a, b, k) { const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); const A = h(a), B = h(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
 const MF = {};
-GORDER.forEach((ty, k) => { for (let i = 0; i < 3; i++) MF[ty + i] = { id: ty + i, type: ty, i, n: MT[ty].n, el: MT[ty].el, pal: MT[ty].pal, d: MT[ty].d, tier: i, ord: k }; });
+GORDER.forEach((ty, k) => TPL.forEach(nd => { const p = nd.path, id = mfId(ty, p);
+  MF[id] = { id, type: ty, i: pathIdx(p), path: p, n: MT[ty].n + (p.length ? ' ' + mTitle(p) : ''), base: MT[ty].n, title: p.length ? mTitle(p) : '', el: MT[ty].el, pal: mPalOf(ty, p), d: MT[ty].d, tier: p.length, ord: k, req: mReqOf(p), parent: p.length ? mfId(ty, p.slice(0, -1)) : null, children: [] }; }));
+for (const id in MF) if (MF[id].parent) MF[MF[id].parent].children.push(id);
+// peso de un atributo en el camino del espíritu (1,2 el primero, 0,9 el segundo, 0,6 el tercero)
+const mW = (f, k) => { let r = 0; if (f) f.path.forEach((b, j) => { if (RAMAS[b] === k) r += RPESO[j]; }); return r; };
+const mSt = (m, k) => (m && m.st && m.st[k]) || 0;
+const mReach = (m, base) => base + mSt(m, 'ran') * .12 + 4 * mW(MF[m.f], 'ran');
+const mRate = m => MT[MF[m.f].type].rate / (1 + mSt(m, 'vel') * .006 + .08 * mW(MF[m.f], 'vel'));
+const mCrit = m => .08 + gearStat('crit') / 100 + mSt(m, 'cri') * .004 + .05 * mW(MF[m.f], 'cri');
+const mCritDmg = m => 1 + mSt(m, 'cri') * .004 + .3 * mW(MF[m.f], 'cri');
+const mTec = m => 1 + .2 * mW(MF[m.f], 'atq') + mSt(m, 'atq') * .004; // técnica y remate
+function mReqRows(m, id) { const c = MF[id]; return Object.entries(c.req).map(([k, need]) => { if (k === 'lvl') need = MRANK[c.tier]; const have = k === 'lvl' ? m.lvl : mSt(m, k); return { k, need, have, ok: have >= need }; }); }
+const mCanAwk = (m, id) => MF[m.f].children.includes(id) && mReqRows(m, id).every(r => r.ok);
+const mAwkReady = m => MF[m.f].children.filter(id => mCanAwk(m, id));
+// partidas anteriores: los despertares automáticos (tipo + 1 o 2) pasan a un camino según el carácter de cada espíritu
+const MDEF = { eco: 0, vendaval: 0, espina: 2, monarca: 1, furia: 1, instante: 3 };
+function migrarEsp(list) {
+  return (Array.isArray(list) ? list : []).filter(m => m && typeof m.f === 'string').map(m => {
+    const lvl = clamp(m.lvl | 0 || 1, 1, MLVLMAX), mm = m.f.match(/^([a-z]+)([0-2])$/);
+    let f = m.f, st = m.st && typeof m.st === 'object' ? m.st : null;
+    if (mm && MT[mm[1]]) { const t = +mm[2], b = MDEF[mm[1]]; f = mfId(mm[1], Array(t).fill(b)); if (!st) { st = { vel: 0, atq: 0, ran: 0, cri: 0 }; const rq = MF[f].req; for (const k of RAMAS) st[k] = rq[k] || 0; } }
+    st = st || {}; const s2 = {}; for (const k of RAMAS) s2[k] = clamp(st[k] | 0, 0, 999);
+    const spent = RAMAS.reduce((a, k) => a + s2[k], 0), pts = m.pts === undefined ? Math.max(0, MPTS * (lvl - 1) - spent) : clamp(m.pts | 0, 0, 999);
+    return { f, lvl, xp: Math.max(0, +m.xp || 0), st: s2, pts };
+  });
+}
 const MBOSS = GORDER.slice(1); // jefe k despierta MBOSS[k]
 const MELS = ['f', 'h', 'r', 'v', 'l'];
 let MIN = null;
 const mNeed = l => Math.floor(16 * Math.pow(l, 1.45));
 const curMin = () => S && S.mq >= 0 && S.minions[S.mq] ? S.minions[S.mq] : null;
-const mDmg = m => (3 + m.lvl * .9) * MT[MF[m.f].type].dmg * MMUL[MF[m.f].tier] * (1 + gearStat('mdmg') / 100);
+const mDmg = m => (3 + m.lvl * .9) * MT[MF[m.f].type].dmg * MMUL[MF[m.f].tier] * (1 + mSt(m, 'atq') * .008) * (1 + gearStat('mdmg') / 100);
 const mShield = f => false;
-const gRankFor = l => l >= MRANK[2] ? 2 : l >= MRANK[1] ? 1 : 0;
+const gRankFor = l => l >= MRANK[3] ? 3 : l >= MRANK[2] ? 2 : l >= MRANK[1] ? 1 : 0;
 function giveMin(ty, quiet) {
   if (!S || !MT[ty] || S.minions.some(m => MF[m.f] && MF[m.f].type === ty)) return false;
-  const old = S.mq; S.minions.push({ f: ty + '0', lvl: 1, xp: 0 }); S.mseen[ty + '0'] = 1;
+  const old = S.mq; S.minions.push({ f: ty + '0', lvl: 1, xp: 0, st: { vel: 0, atq: 0, ran: 0, cri: 0 }, pts: 0 }); S.mseen[ty + '0'] = 1;
   S.mq = S.minions.length - 1; // el espíritu nuevo pasa a acompañarte
   if (old >= 0 && S.minions[old]) S.mq2 = old; // y el anterior queda de apoyo para el cambio rápido
   if (!quiet) toast(MT[ty].n + ' despertó en ti. Míralo en Menú, Espíritus', 'evo'); return true;
@@ -50,8 +87,9 @@ function addMXP(a, m) {
   m = m || curMin(); if (!m || a <= 0 || m.lvl >= MLVLMAX) return;
   m.xp += a;
   while (m.lvl < MLVLMAX && m.xp >= mNeed(m.lvl)) {
-    m.xp -= mNeed(m.lvl); m.lvl++; toast(MF[m.f].n + ' sube a Nv ' + m.lvl, 'lvl'); if (MIN && MIN.f === m.f) burst(MIN.x, MIN.y - 18, MF[m.f].pal.g, 14);
-    const r = gRankFor(m.lvl), f = MF[m.f]; if (r > f.tier) gAwaken(m, f.type + r);
+    const was = mAwkReady(m).length;
+    m.xp -= mNeed(m.lvl); m.lvl++; m.pts = (m.pts | 0) + MPTS; toast(MF[m.f].n + ' sube a Nv ' + m.lvl + ' (+' + MPTS + ' puntos de atributo)', 'lvl'); if (MIN && MIN.f === m.f) burst(MIN.x, MIN.y - 18, MF[m.f].pal.g, 14);
+    if (mAwkReady(m).length > was) toast('¡' + MF[m.f].n + ' puede despertar! Elige su camino en Menú, Espíritus', 'evo');
   }
   if (m.lvl >= MLVLMAX) m.xp = 0;
 }
@@ -59,7 +97,7 @@ function gAwaken(m, nid) {
   m.f = nid; S.mseen[nid] = 1; sfx('evo'); shake = .35; FLASH = .4;
   const f = MF[nid];
   if (MIN && curMin() === m) { MIN.f = nid; for (let i = 0; i < 3; i++) burst(MIN.x, MIN.y - 16, f.pal.g, 24); ringFx(P.x, P.y - 12, f.pal.g, 40, .5); }
-  banner(f.n, '¡Despierta como espíritu ' + MTIER[f.tier].toLowerCase() + '!'); saveGame();
+  banner(f.n, '¡Despierta como espíritu ' + MTIER[f.tier].toLowerCase() + '! Camino: ' + f.path.map(b => ['velocidad', 'ataque', 'rango', 'crítico'][b]).join(' + ')); saveGame();
 }
 // compatibilidad con el menú y el guardado anteriores
 function mReq() { return []; } function mCanEvo() { return false; } function mEvoReady() { return []; } function mEvolve() { return false; }
@@ -90,14 +128,17 @@ function gPunch(m, mult, reach, arc, kb, xpCh, ang, gd) {
     if (e.hp <= 0 || e.dead) continue;
     const ex = e.x - ox, ey = e.y - e.r * .8 - (e.z || 0) - oy, d = Math.hypot(ex, ey);
     if (d < reach + e.r && (Math.abs(angDiff(Math.atan2(ey, ex), a0)) < arc || d < e.r + 6)) {
-      minionHit(e, mDmg(m) * mult, ty.el, a0, kb, rnd() < .08 + gearStat('crit') / 100, xpCh, gd); n++;
+      const cr = rnd() < mCrit(m), fw = MF[m.f]; let k = mult * (cr ? mCritDmg(m) : 1);
+      if (P.bar > 0) k *= 1 + .1 * mW(fw, 'vel'); // los caminos de velocidad pegan más en la ráfaga
+      if (d > 26) k *= 1 + .12 * mW(fw, 'ran');    // y los de rango, de lejos
+      minionHit(e, mDmg(m) * k, ty.el, a0, kb, cr, xpCh, gd); n++;
     }
   }
   gBarrels(ox + Math.cos(a0) * 16, oy + 4 + Math.sin(a0) * 16, 16);
   return n;
 }
 function gFinisher(m, mult) {
-  const f = MF[m.f]; const n = gPunch(m, mult, MT[f.type].reach + 8, 1.1, 260, 1, undefined, 12);
+  const f = MF[m.f]; const n = gPunch(m, mult * mTec(m), mReach(m, MT[f.type].reach) + 8, 1.1, 260, 1, undefined, 12);
   word(P.x + Math.cos(P.ang) * 18, P.y - 26, 'TOMA!', f.pal.g, 1.4); sfx('crit'); shake = Math.max(shake, .22); if (n) hitStop(.07);
   ringFx(P.x + Math.cos(P.ang) * 16, P.y - 10 + Math.sin(P.ang) * 10, f.pal.g, 14, .25);
 }
@@ -114,7 +155,7 @@ function gEndBarrage(m) {
 function gSpecial(m) {
   const f = MF[m.f], ty = MT[f.type], k = ty.sp.k, col = f.pal.g, a = P.ang;
   // la barra de Pose potencia la técnica: hasta ×2,2 de daño y más alcance y duración
-  const pb = P.pb || 0, pw = 1 + pb / 100 * 1.2, pr = 1 + pb / 100 * .5, d = mDmg(m) * pw; P.pb = 0;
+  const pb = P.pb || 0, pw = 1 + pb / 100 * 1.2, pr = (1 + pb / 100 * .5) * (1 + .08 * mW(f, 'ran')), d = mDmg(m) * pw * mTec(m); P.pb = 0;
   P.spCd = ty.sp.cd * (1 - .05 * f.tier); P.poseC = 0; P.idle = 0; if (MIN) { MIN.flare = 1 + pb / 100; MIN.atkT = .5; }
   banner(ty.sp.n, pb >= 50 ? '¡Potenciada con tu pose! ×' + pw.toFixed(1).replace('.', ',') : f.n); FLASH = Math.max(FLASH, .25 + pb / 400);
   if (pb >= 50) { ringFx(P.x, P.y - 12, '#ffe14a', 26 * pr, .35); shake = Math.max(shake, .2); }
@@ -182,6 +223,7 @@ function guardTick(e, dt) {
 }
 let MARKS2 = [];
 function updMinion(dt) {
+  updEstilos(dt);
   P.shield = Math.max(0, (P.shield || 0) - dt); P.spCd = Math.max(0, (P.spCd || 0) - dt); P.frz = Math.max(0, (P.frz || 0) - dt); P.swCd = Math.max(0, (P.swCd || 0) - dt);
   if (P.spCds) for (const k in P.spCds) P.spCds[k] = Math.max(0, P.spCds[k] - dt); if (P.pb === undefined) P.pb = 0;
   for (const mk2 of MARKS2) mk2.t -= dt; MARKS2 = MARKS2.filter(q => q.t > 0);
@@ -218,8 +260,8 @@ function updMinion(dt) {
       let tg = null, bd = 60; for (const e of minTargets()) { if (e.hp <= 0) continue; const dd = dist(P.x, P.y - 6, e.x, e.y - e.r * .8); if (dd < bd) { bd = dd; tg = e; } }
       if (tg) { P.ang = Math.atan2(tg.y - tg.r * .8 - (P.y - 6), tg.x - P.x); setDir(); }
       while (P.barT <= 0) {
-        P.barT += ty.rate * (P.barMega ? .5 : 1); P.barN++;
-        const hit = gPunch(m, P.barMega ? .8 * (P.barPw || 1) : .55, ty.reach * (P.barMega ? 1.35 : 1), ty.arc * (P.barMega ? 1.3 : 1), 5, .35, undefined, 1.8);
+        P.barT += mRate(m) * (P.barMega ? .5 : 1); P.barN++;
+        const hit = gPunch(m, P.barMega ? .8 * (P.barPw || 1) : .55, mReach(m, ty.reach) * (P.barMega ? 1.35 : 1), ty.arc * (P.barMega ? 1.3 : 1), 5, .35, undefined, 1.8);
         if (hit) { if (P.barN % 3 === 0) sfx('hit'); if (P.barN % 6 === 0) hitStop(.02); } else if (P.barN % 4 === 0) sfx('swing');
       }
       if (P.bar <= 0 || (!P.barMega && (!input.gb || P.en <= 0))) gEndBarrage(m);
@@ -250,7 +292,7 @@ function updMinion(dt) {
   // golpe automático de apoyo
   if (!P.dead && !P.bar && !paused && M.cd <= 0) {
     let tg = null, bd = 34; for (const e of minTargets()) { if (e.hp <= 0 || e.dead) continue; const dd = dist(e.x, e.y, P.x, P.y); if (dd < bd + e.r) { bd = dd; tg = e; } }
-    if (tg) { M.cd = ty.auto * (1 - .1 * f.tier); M.atkT = .25; const aa = Math.atan2(tg.y - tg.r * .8 - (P.y - 8), tg.x - P.x); sfx('swing'); gPunch(m, 1.1, 40, .5, 80, 1, aa, 2.5); M.punchA = aa; }
+    if (tg) { M.cd = ty.auto * (1 - .08 * f.tier) / (1 + mSt(m, 'vel') * .006); M.atkT = .25; const aa = Math.atan2(tg.y - tg.r * .8 - (P.y - 8), tg.x - P.x); sfx('swing'); gPunch(m, 1.1, 40, .5, 80, 1, aa, 2.5); M.punchA = aa; }
   }
   if (P.bar > 0 && !PERF.eco && rnd() < dt * 30) parts.push({ x: M.x + (rnd() - .5) * 14, y: M.y - M.z - 10 - rnd() * 14, vx: 0, vy: -18, life: .4, max: .4, col: f.pal.g, sz: 1, g: 0 });
 }
@@ -280,7 +322,7 @@ function minionHit(e, base, el, ang, kb, crit, xpCh, gd) {
 function drawMinion(fid, x, y, face, t, atk, z, fr, back, pose) {
   const f = MF[fid]; if (!f) return; const p = f.pal, tr = f.tier, ty = f.type; x = Math.round(x); y = Math.round(y); z = Math.round(z || 0);
   const Rf = (dx, dy, w, h, c) => R(face > 0 ? x + dx : x - dx - w, y + dy, w, h, c);
-  const sc = [1, 1.08, 1.16][tr] * (ty === 'monarca' || ty === 'furia' ? 1.06 : 1);
+  const sc = [1, 1.08, 1.16, 1.22][tr] * (ty === 'monarca' || ty === 'furia' ? 1.06 : 1);
   if (sc !== 1) { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y); }
   const hi = shade(p.b, .22), lo = shade(p.b, -.25), Y = -z; // todo se dibuja sobre y - z
   const bob = Math.round(Math.sin(t * 3));
@@ -300,6 +342,22 @@ function drawMinion(fid, x, y, face, t, atk, z, fr, back, pose) {
   if (ty === 'furia') { const fl = (t * 10 | 0) % 3; for (let i = -3; i <= 3; i++) { const h = 3 + ((i + fl) % 3 + 3) % 3 + (Math.abs(i) < 2 ? 2 : 0); Rf(i, o - 30 - h, 1, h, i % 2 ? p.a : p.g); } }
   if (ty === 'espina' && tr >= 2) { for (let i = 0; i < 4; i++) { Rf(-sw - 3 - i, o - 22 + i * 3, 2, 1, p.d); Rf(sw + 1 + i, o - 22 + i * 3, 2, 1, p.d); Rf(-sw - 4 - i, o - 23 + i * 3, 1, 1, p.g); Rf(sw + 3 + i, o - 23 + i * 3, 1, 1, p.g); } }
   if (ty === 'vendaval' && tr >= 2) { const wv = Math.round(Math.sin(t * 8)); Rf(-8, o - 21 + wv, 4, 2, p.a); Rf(-11, o - 20 - wv, 3, 2, p.a); Rf(-13, o - 19 + wv, 2, 1, shade(p.a, -.15)); }
+  // ---- diseño del camino (detrás): el primer atributo define la silueta ----
+  const fp = f.path || [], A = fp[0];
+  if (fp.length) {
+    if (A === 0) { // veloz: aletas hacia atrás y estelas de velocidad
+      Rf(-sw - 2, o - 22, 3, 1, p.r); Rf(-sw - 4, o - 21, 3, 1, p.r); Rf(-sw - 6, o - 20, 2, 1, shade(p.r, -.2));
+      if (tr >= 2) { Rf(-sw - 3, o - 14, 3, 1, p.r); Rf(-sw - 5, o - 13, 2, 1, shade(p.r, -.2)); }
+      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * .5; for (let i = 0; i < 2 + tr; i++) { const ln = 4 + ((t * 14 + i * 3) % 6 | 0); Rf(-sw - 8 - ln, o - 24 + i * 5, ln, 1, p.r); } ctx.globalAlpha = ga;
+    } else if (A === 1) { // fuerte: púas en la espalda
+      for (let i = 0; i < 1 + tr; i++) { Rf(-sw - 1 + i * 3, o - 24 - (i % 2), 2, 3, shade(p.r, -.3)); Rf(-sw - 1 + i * 3, o - 25 - (i % 2), 1, 1, p.r); }
+    } else if (A === 2) { // distante: halo y orbes que giran
+      ringPix(x, y + o - 34, 5, p.r);
+      for (let i = 0; i < tr + 1; i++) { const a = t * 1.6 + i * TAU / (tr + 1); R(x + Math.cos(a) * 13 - 1, y + o - 17 + Math.sin(a) * 5 - 1, 2, 2, i % 2 ? p.r : p.r2); }
+    } else { // letal: dos hojas cruzadas en la espalda
+      for (let i = 0; i < 8 + tr; i++) { Rf(-sw - 3 + i, o - 27 + i, 1, 1, '#e6edf3'); Rf(sw + 2 - i, o - 27 + i, 1, 1, '#e6edf3'); } Rf(-sw - 4, o - 28, 2, 2, p.r); Rf(sw + 2, o - 28, 2, 2, p.r);
+    }
+  }
   // ---- piernas o estela ----
   if (ty === 'eco' || ty === 'instante') {
     const ga = ctx.globalAlpha;
@@ -369,6 +427,25 @@ function drawMinion(fid, x, y, face, t, atk, z, fr, back, pose) {
     if (tr >= 1) { Rf(-sw - aw - 1, o - 16, 2, 3, p.a); Rf(sw, o - 16, 2, 3, p.a); }
     if (tr >= 2) for (let i = 0; i < 4; i++) { const a = -t * 1.5 + i * TAU / 4; R(x + Math.cos(a) * 11, y + o - 16 + Math.sin(a) * 4, 2, 2, i % 2 ? p.a : p.g); }
   }
+  // ---- diseño del camino (adelante): primer atributo, segundo (accesorio) y tercero (aura) ----
+  if (fp.length) {
+    if (A === 0) { Rf(hx - 1, hy + 2, 8, 1, p.r); Rf(-4, o - 5, 2, 1, p.r); Rf(2, o - 5, 2, 1, p.r); } // visera y alas en los tobillos
+    else if (A === 1) { // guanteletes enormes y peto
+      const gy = punching ? o - 22 : o - 16, gx = punching ? sw + 5 : sw - 1;
+      Rf(-sw - aw - 2, o - 16, aw + 3, 4 + (tr >= 2 ? 1 : 0), shade(p.r, -.3)); Rf(-sw - aw - 2, o - 16, aw + 3, 1, p.r);
+      Rf(gx, gy, 5, 4 + (tr >= 2 ? 1 : 0), shade(p.r, -.3)); Rf(gx, gy, 5, 1, p.r); Rf(-2, o - 18, 4, 3, shade(p.r, -.4)); Rf(-2, o - 18, 4, 1, p.r);
+    } else if (A === 2) { Rf(hx + 2, hy - 5, 1, 4, p.r); Rf(hx + 1, hy - 6, 3, 1, p.r); Rf(-sw - aw - 1, o - 13, 1, 3, p.r); Rf(sw + aw, o - 13, 1, 3, p.r); } // antena y brazos largos
+    else { Rf(hx, hy + 2, 6, 1, '#141016'); Rf(hx + 3, hy + 2, 2, 1, p.r); const bx = punching ? sw + 8 : sw + aw + 1; Rf(bx, punching ? o - 22 : o - 18, 1, 6, '#e6edf3'); Rf(-sw - aw - 2, o - 18, 1, 6, '#e6edf3'); } // un solo ojo y cuchillas
+    if (fp.length >= 2) { const B = fp[1], c2 = p.r2;
+      if (B === 0) { const wv = Math.round(Math.sin(t * 9)); Rf(-2, o - 22, 4, 1, c2); Rf(-5, o - 21 + wv, 3, 1, c2); Rf(-8, o - 20 - wv, 3, 1, shade(c2, -.2)); } // bufanda al viento
+      else if (B === 1) { Rf(-sw - 2, o - 22, 3, 2, c2); Rf(sw - 1, o - 22, 3, 2, c2); Rf(-sw - 2, o - 22, 3, 1, shade(c2, .3)); } // hombreras
+      else if (B === 2) { const a = t * 2.4; R(x + Math.cos(a) * 9 - 1, y + o - 27 + Math.sin(a) * 2, 2, 2, c2); } // orbe que da vueltas a la cabeza
+      else { Rf(-1, o - 17, 3, 1, c2); Rf(0, o - 18, 1, 3, c2); } // mira en el pecho
+    }
+    if (fp.length >= 3) { const c3 = p.r3, ga = ctx.globalAlpha; ctx.globalAlpha = ga * (.55 + Math.sin(t * 6) * .25);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t; R(x + Math.cos(a) * (sw + 8), y + o - 15 + Math.sin(a) * 13, 1, 1, c3); }
+      ctx.globalAlpha = ga; Rf(hx + 2, hy - 1, 2, 1, c3); Rf(hx + 1, hy - 2, 4, 1, shade(c3, -.2)); }
+  }
   if (back) { // de espaldas: tapa la cara
     if (ty === 'eco') Rf(hx, hy, 6, 5, p.b); else if (ty === 'instante') Rf(hx, hy, 6, 6, p.g); else if (ty === 'espina') Rf(hx, hy, 6, 5, p.b); else if (ty === 'monarca') Rf(hx - 1, hy, 8, 6, p.b); else Rf(hx, hy + 1, 6, 4, p.b);
   }
@@ -391,7 +468,7 @@ function drawBarrage(e, f) {
   const fistC = f.type === 'vendaval' ? p.a : f.type === 'furia' ? p.d : f.type === 'monarca' ? p.g : p.b;
   const n = P.barMega ? 9 : 6, ga = ctx.globalAlpha;
   for (let i = 0; i < n; i++) {
-    const ph = ((T * 9 + i * .37) % 1), dd = 6 + ph * (MT[f.type].reach - 2) * (P.barMega ? 1.3 : 1), side = Math.sin(i * 12.9898 + (T * 23 | 0) * 3.1) * (P.barMega ? 10 : 7);
+    const ph = ((T * 9 + i * .37) % 1), dd = 6 + ph * ((curMin() ? mReach(curMin(), MT[f.type].reach) : MT[f.type].reach) - 2) * (P.barMega ? 1.3 : 1), side = Math.sin(i * 12.9898 + (T * 23 | 0) * 3.1) * (P.barMega ? 10 : 7);
     const fx = ox + ca * dd - sa * side, fy = oy + sa * dd * .8 + ca * side * .6;
     ctx.globalAlpha = ga * (1 - ph * .55);
     for (let s = 1; s <= 3; s++) R(fx - ca * s * 2, fy - sa * s * 2, 2, 2, shade(fistC, -.1 * s)); // estela
@@ -406,6 +483,7 @@ function drawThorns() {
   for (const q of MARKS2) { const k = Math.min(1, q.t * 2, (4.2 - q.t) * 6); const h = Math.round(q.h * k); if (h <= 0) continue; R(q.x, q.y - h, 1, h, '#164a2a'); R(q.x, q.y - h, 1, 1, q.col); R(q.x + 1, q.y - h + 1, 1, 1, '#3a9a5a'); }
 }
 function drawFrz() {
+  drawEstilos();
   if (P.frz > 0) { ctx.globalAlpha = Math.min(.22, P.frz * .1); ctx.fillStyle = '#9fe8ff'; ctx.fillRect(cam.x - 4, cam.y - 4, view.w + 8, view.h + 8); ctx.globalAlpha = 1; }
   if (P.cpose && !P.dead) { // aura dorada que crece con la barra de Pose
     const k = (P.pb || 0) / 100, pu = Math.sin(T * 10) * .5 + .5;
@@ -426,6 +504,7 @@ function mURL(fid) {
 // ---------- menú ----------
 let mSel = 0, mNode = null;
 function mElName(el) { return el ? ELN[el] : 'Sin elemento'; }
+const MATRD = { vel: 'Ráfaga más rápida y golpes de apoyo más seguidos.', atq: 'Más daño en todo, y técnica y remate más fuertes.', ran: 'Puños de más alcance y técnica más grande.', cri: 'Más críticos y críticos más fuertes.' };
 function gStats(ty) { const t = MT[ty]; return [['Poder', t.dmg / 1.8], ['Ráfaga', .07 / t.rate], ['Alcance', t.reach / 26]]; }
 function tabEsp() {
   const owned = new Set(S.minions.map(m => MF[m.f].type));
@@ -436,13 +515,17 @@ function tabEsp() {
     <div class="btns">${i === S.mq ? '<button class="btn sec" disabled>Al frente</button>' : `<button class="btn" data-a="mlead:${i}">Al frente</button>${i === S.mq2 ? '<button class="btn sec" disabled>De apoyo</button>' : `<button class="btn sec" data-a="msup:${i}">De apoyo</button>`}`}</div></div>`; };
   const locked = GORDER.filter(t => !owned.has(t)).map(t => { const k = MBOSS.indexOf(t), b = BOSSES[k]; return `<div class="card" style="opacity:.75"><div class="wname"><img class="wico big" src="${mURL(t + '0')}" alt="" style="filter:brightness(0) opacity(.6)">???</div><div class="mut">Despierta al vencer a ${esc(b.n)}, en ${esc(DNAMES[k + 1])}.</div></div>`; }).join('');
   const mats = Object.keys(S.inv).filter(k => mFeedXP(k));
-  const forms = [0, 1, 2].map(i => { const id = f.type + i, ok = f.tier >= i; return `<div class="mnode${id === m.f ? ' cur' : ok ? ' seen' : ''}"><img src="${mURL(id)}" alt=""${ok ? '' : ' style="filter:brightness(.25)"'}><b>${MTIER[i]}</b><span>${i ? 'Desde Nv ' + MRANK[i] : 'Forma inicial'} · daño ×${MMUL[i]}</span></div>`; }).join('');
+  const AN = ['velocidad', 'ataque', 'rango', 'crítico'], camino = f.path.length ? f.path.map(b => `<b style="color:${MRC[b]}">${AN[b]}</b>`).join(' + ') : 'aún sin camino';
+  const ptsH = `<div class="mats">${RAMAS.map((k, b) => `<div class="mat"><span><span class="dot" style="background:${MRC[b]}"></span>${STN[k] || AN[b]} ${mSt(m, k)}<br><span class="mut">${esc(MATRD[k])}</span></span><button class="btn" data-a="mpt:${k}" ${m.pts < 1 ? 'disabled' : ''}>+1</button><button class="btn sec" data-a="mpt:${k}5" ${m.pts < 5 ? 'disabled' : ''}>+5</button></div>`).join('')}</div>`;
+  const forms = f.children.length ? f.children.map(id => { const g = MF[id], rows = mReqRows(m, id), ok = rows.every(r => r.ok), b = g.path[g.path.length - 1]; return `<div class="mnode${ok ? ' ok' : ''}" style="border-left:4px solid ${MRC[b]}"><img src="${mURL(id)}" alt=""${S.mseen[id] || ok ? '' : ' style="filter:brightness(.35)"'}><b>${esc(g.title)}</b><span>${rows.map(r => `<span style="color:${r.ok ? '#7de38f' : '#ff9a8a'}">${r.k === 'lvl' ? 'Nv' : (STN[r.k] || r.k).slice(0, 3)} ${r.need}</span>`).join(' · ')}</span>${ok ? `<br><button class="btn" data-a="mawk:${id}">Despertar</button>` : ''}</div>`; }).join('') : '<p class="mut">Llegó a su forma final. Sigue subiendo atributos para pegar más fuerte.</p>';
   const bars = gStats(f.type).map(([k, v]) => `<div class="stat"><span>${k}</span><div class="bar"><i style="width:${Math.min(100, v * 100)}%;background:${f.pal.g}"></i></div><span></span></div>`).join('');
-  return `<h2>Espíritus</h2><p class="mut">Tu espíritu aparece detrás de ti. Mantén <b>Ráfaga</b> para que lance una lluvia de puñetazos y toca <b>Técnica</b> para su habilidad especial. Si mantienes <b>Técnica</b>, Rocco posa y llena la barra dorada: al soltar, la técnica sale mucho más fuerte. Llevas dos espíritus, uno al frente y otro de apoyo, y <b>Cambiar</b> los intercambia en plena pelea con un golpe de entrada. Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte. Suben de nivel peleando y con los materiales que les das, y despiertan en Nv ${MRANK[1]} y Nv ${MRANK[2]}.</p>
+  return `<h2>Espíritus</h2><p class="mut">Tu espíritu aparece detrás de ti. Mantén <b>Ráfaga</b> para que lance una lluvia de puñetazos y toca <b>Técnica</b> para su habilidad especial. Si mantienes <b>Técnica</b>, Rocco posa y llena la barra dorada: al soltar, la técnica sale mucho más fuerte. Llevas dos espíritus, uno al frente y otro de apoyo, y <b>Cambiar</b> los intercambia en plena pelea con un golpe de entrada. Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte. Suben de nivel peleando y con los materiales que les das, y despiertan en Nv ${MRANK[1]}, ${MRANK[2]} y ${MRANK[3]}: en cada despertar eliges su camino (velocidad, ataque, rango o crítico) y cambia su diseño.</p>
   <div class="grid">${S.minions.map(card).join('')}${locked}</div>
   <h3>${esc(f.n)} · ${esc(ty.role)}</h3><p>${esc(ty.d)}</p>${bars}
   <div class="card detail"><div class="wname">Técnica: ${esc(ty.sp.n)}</div><p class="mut">${esc(ty.sp.d)} Se recarga en ${Math.round(ty.sp.cd * (1 - .05 * f.tier))} s.</p></div>
-  <h3>Despertares</h3><div class="treewrap" style="max-height:none"><div class="mtree" style="min-width:0;flex-wrap:wrap">${forms}</div></div>
+  <h3>Camino: ${camino} · ${MTIER[f.tier]} · daño ×${MMUL[f.tier]}</h3>
+  <h3>Atributos de ${esc(f.n)} · ${m.pts | 0} puntos</h3><p class="mut">Cada nivel da ${MPTS} puntos. Los despertares piden nivel y atributos, y el primer atributo de su camino pesa más.</p>${ptsH}
+  <h3>${f.children.length ? 'Próximo despertar: elige un camino' : 'Despertares'}</h3><div class="treewrap" style="max-height:none"><div class="mtree" style="min-width:0;flex-wrap:wrap">${forms}</div></div>
   <h3>Potenciar a ${esc(f.n)}</h3>${mats.length ? `<div class="mats">${mats.map(k => `<div class="mat"><span><span class="dot" style="background:${matCol(ITEMS[k].mat)}"></span>${esc(ITEMS[k].n)} ×${S.inv[k]}<br><span class="mut">+${mFeedXP(k)} exp</span></span><button class="btn" data-a="mfeed:${k}">Dar</button></div>`).join('')}</div>` : '<p class="mut">No tienes materiales para darle.</p>'}`;
 }
 function espAct(k, v) {
@@ -450,4 +533,6 @@ function espAct(k, v) {
   else if (k === 'mlead') { const old = S.mq, i = +v; if (!S.minions[i] || i === old) return; if (P.spCd !== undefined && S.minions[old]) { P.spCds = P.spCds || {}; P.spCds[MF[S.minions[old].f].type] = P.spCd; P.spCd = P.spCds[MF[S.minions[i].f].type] || 0; } S.mq = i; mSel = i; if (old >= 0 && S.minions[old]) S.mq2 = old; MIN = null; P.bar = 0; toast(MF[S.minions[S.mq].f].n + ' al frente'); }
   else if (k === 'msup') { const i = +v; if (!S.minions[i] || i === S.mq) return; S.mq2 = i; mSel = i; toast(MF[S.minions[i].f].n + ' queda de apoyo'); }
   else if (k === 'mfeed') mFeed(S.minions[mSel], v);
+  else if (k === 'mpt') { const m = S.minions[mSel], st = v.replace(/\d+$/, ''), mt = v.match(/\d+$/), n = mt ? +mt[0] : 1; if (!m || !RAMAS.includes(st) || (m.pts | 0) < n) return; m.st = m.st || { vel: 0, atq: 0, ran: 0, cri: 0 }; const was = mAwkReady(m).length; m.st[st] = (m.st[st] | 0) + n; m.pts -= n; sfx('mat'); if (mAwkReady(m).length > was) toast('¡' + MF[m.f].n + ' puede despertar!', 'evo'); }
+  else if (k === 'mawk') { const m = S.minions[mSel]; if (m && mCanAwk(m, v)) gAwaken(m, v); }
 }

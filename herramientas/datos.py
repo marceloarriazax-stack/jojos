@@ -18,6 +18,8 @@ GLOBALES = [
     ('mult_pleno', 1.8, 'Daño del espíritu al despertar la segunda vez (nivel pleno).'),
     ('nivel_despertado', 10, 'Nivel del espíritu en que despierta la primera vez.'),
     ('nivel_pleno', 25, 'Nivel del espíritu en que despierta la segunda vez.'),
+    ('mult_supremo', 2.3, 'Daño del espíritu al despertar la tercera vez (nivel supremo, forma final).'),
+    ('nivel_supremo', 35, 'Nivel del espíritu en que despierta la tercera vez.'),
 ]
 
 
@@ -29,7 +31,9 @@ def _leer(rel):
 def originales():
     """Los números tal como están escritos en el código del juego."""
     b = _leer('base/ecos.html'); g = _leer('src/guardianes.js')
-    d = {k: jsdatos.tabla(b, k) for k in ['EN', 'BOSSES', 'WTYPES', 'WSTART', 'ZONES', 'DFL', 'GEAR', 'SK', 'TCAP', 'TMAXL', 'TGROW', 'TPL', 'MAXDUR', 'RELICS']}
+    d = {k: jsdatos.tabla(b, k) for k in ['EN', 'BOSSES', 'ZONES', 'DFL', 'GEAR', 'SK', 'TCAP', 'TMAXL', 'TGROW', 'TPL', 'MAXDUR', 'RELICS']}
+    # los estilos de lucha (Aliento del Alba y Órbita de Acero) reemplazan a las armas del motor base
+    d['WTYPES'] = jsdatos.tabla(_leer('src/estilos_datos.js'), 'WTYPES'); d['WSTART'] = jsdatos.tabla(_leer('src/estilos_nombres.js'), 'WSTART')
     d['BOSSES'].append(jsdatos.tabla(b, 'FINALB'))  # Umbra, el jefe final, va al final de la lista de jefes
     d['MT'] = jsdatos.tabla(g, 'MT'); d['GORDER'] = jsdatos.tabla(g, 'GORDER')
     d['G'] = {k: v for k, v in [(a, b) for a, b, _ in GLOBALES]}
@@ -148,7 +152,7 @@ def parche_globales_js(g):
     """Código que aplica los ajustes globales (va después de los espíritus)."""
     return ('// ================= ajustes globales de la planilla =================\n'
             'const AJG = ' + json.dumps(g, separators=(',', ':')) + ';\n'
-            'MMUL[1] = AJG.mult_despertado; MMUL[2] = AJG.mult_pleno; MRANK[1] = AJG.nivel_despertado; MRANK[2] = AJG.nivel_pleno;\n'
+            'MMUL[1] = AJG.mult_despertado; MMUL[2] = AJG.mult_pleno; MRANK[1] = AJG.nivel_despertado; MRANK[2] = AJG.nivel_pleno; MMUL[3] = AJG.mult_supremo; MRANK[3] = AJG.nivel_supremo;\n'
             '{ const _me = mkEnemy; mkEnemy = function (k, lvl, x, y) { const e = _me(k, lvl, x, y); e.hp = e.max = Math.max(1, Math.round(e.max * AJG.vida_enemigos)); e.atk *= AJG.ataque_enemigos; return e; }; }\n'
             '{ const _mb = mkBoss; mkBoss = function (b, hx, hy) { const e = _mb(b, hx, hy); e.hp = e.max = Math.max(1, Math.round(e.max * AJG.vida_jefes)); e.atk *= AJG.ataque_jefes; return e; }; }\n'
             )

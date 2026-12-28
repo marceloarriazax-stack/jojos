@@ -27,8 +27,93 @@ module.exports = async (t) => {
   t.store.set('destinoInd_v1', vieja);
   t.ev('beginPlay(sanitize(readSave()))'); corre(240);
   sinErrores('Una partida de la versión anterior carga y corre sin errores');
-  t.ok('La partida anterior conserva nivel, oro y espíritus', t.ev('S.lvl === 12 && S.gold === 1430 && S.minions.length === 3 && !!S.bosses.b1 && !!S.bosses.b2'), t.ev('JSON.stringify({lvl:S.lvl,gold:S.gold,m:S.minions.length,b:S.bosses})'));
+  t.ok('La partida anterior conserva nivel, oro y espíritus (y devuelve 150 de oro por cada arma extra)', t.ev('S.lvl === 12 && S.gold === 1430 + 150 && S.minions.length === 3 && !!S.bosses.b1 && !!S.bosses.b2'), t.ev('JSON.stringify({lvl:S.lvl,gold:S.gold,m:S.minions.length,b:S.bosses})'));
+  t.ok('Las armas de la partida anterior pasan a ser el Aliento del Alba ya aprendido', t.ev("S.weapons.length === 1 && S.weapons[0].id === 'aliento0' && S.weapons[0].s.atq === 6 && S.styl.aliento === 1 && !S.styl.orbita"), t.ev('JSON.stringify({w:S.weapons,st:S.styl})'));
   t.ok('La partida anterior conserva el espíritu de apoyo', t.ev('S.mq2 >= 0 && S.mq2 !== S.mq'), 'mq ' + t.ev('S.mq') + ' mq2 ' + t.ev('S.mq2'));
+  t.ok('Los espíritus ya despertados pasan a un camino y reciben sus puntos de atributo', t.ev("S.minions[0].f === 'eco:v' && S.minions[0].st.vel === 8 && S.minions[0].pts === 2 * 13 - 8 && S.minions[1].f === 'vendaval0' && S.minions[1].pts === 16"), t.ev('JSON.stringify(S.minions)'));
+
+  // ---------- partida con el árbol de estilos anterior (14 formas) ----------
+  t.ev("(() => { const g = JSON.parse(localStorage.getItem('destinoInd_v1')); g.weapons = [{ id: 'aliento10', lvl: 7, xp: 3, pm: 2, dur: 160, s: { atq: 50, f: 30, h: 0, r: 0, v: 0, l: 25 } }, { id: 'orbita4', lvl: 3, xp: 0, pm: 0, dur: 125, s: { atq: 20, f: 0, h: 0, r: 0, v: 0, l: 0 } }]; g.styl = { aliento: 1, orbita: 1 }; g.eq = 1; localStorage.setItem('destinoInd_v1', JSON.stringify(g)); })()");
+  t.ev('beginPlay(sanitize(readSave()))'); corre(60);
+  sinErrores('Una partida con el árbol de estilos anterior carga sin errores');
+  t.ok('Las formas del árbol anterior pasan al camino de ataque, a la misma altura', t.ev("S.weapons[0].id === 'aliento' + pathIdx([1, 1, 1]) && S.weapons[1].id === 'orbita' + pathIdx([1, 1]) && S.weapons[0].s.atq === 50 && S.weapons[0].s.f === 30 && S.weapons[0].s.vel === 0 && S.weapons[0].pm === 2 && S.eq === 1"), t.ev('JSON.stringify(S.weapons)'));
+  t.ev('saveGame(); beginPlay(sanitize(readSave()))'); corre(10);
+  t.ok('Al guardar y volver a cargar no se vuelven a mover las formas', t.ev("S.weapons[0].id === 'aliento' + pathIdx([1, 1, 1]) && S.weapons[1].id === 'orbita' + pathIdx([1, 1])"), t.ev('JSON.stringify(S.weapons.map(w => w.id))'));
+
+  // ---------- estilos de lucha y maestros ----------
+  t.ev('beginPlay(null)'); corre(30);
+  t.ok('Rocco empieza con los puños del Aliento del Alba, sin la respiración aprendida', t.ev("S.weapons.length === 1 && node(W()).type === 'aliento' && !alOn() && !hasSty('orbita')"), t.ev('JSON.stringify({w:S.weapons.map(w=>w.id),st:S.styl})'));
+  t.ok('Solo quedan los dos estilos (ninguna arma vieja)', t.ev("Object.keys(WTYPES).join(',')") === 'aliento,orbita' && t.ev('Object.keys(WEAP).length') === 170, t.ev("Object.keys(WTYPES).join(',')"));
+  t.ok('El Maestro Tadeo y Valka están en Alba, junto a la gente de cada pueblo', t.ev("['tadeo','valka'].every(id => npcs.some(n => n.id === id && n.town === 0)) && [0,1,2,3,4].every(ti => npcs.filter(n => n.town === ti && n.role === 'gente').length >= 1)"), t.ev("npcs.map(n => n.id + ':' + n.town).join(' ')"));
+  t.ok('Los maestros están en un lugar donde se puede caminar', t.ev("npcs.filter(n => n.role === 'maestro' || n.role === 'gente').every(n => boxFree(n.x, n.y, 3))"), t.ev("npcs.filter(n => (n.role === 'maestro' || n.role === 'gente') && !boxFree(n.x, n.y, 3)).map(n => n.id).join(',')"));
+  // se cierra como lo haría el jugador: tocando páginas y, al final, el último botón de opción
+  const comoJugador = () => t.ev("for (let i = 0; i < 40 && dlgOpen; i++) { const p = dq[0]; if (p && p.o) { const f = p.o[p.o.length - 1][1]; dq = []; $('dlg').classList.add('hidden'); dlgOpen = false; dEnd = null; updPause(); if (f) f(); } else advDialog(); }");
+  t.ev("talk(npcs.find(n => n.id === 'tadeo'))"); comoJugador(); corre(5);
+  t.ok('El Maestro Tadeo enseña el Aliento del Alba', t.ev('alOn() && P.al > 0'), t.ev('JSON.stringify(S.styl)'));
+  t.ev("talk(npcs.find(n => n.id === 'valka'))"); comoJugador(); corre(5);
+  t.ok('Valka enseña la Órbita de Acero y la deja en uso', t.ev("hasSty('orbita') && node(W()).type === 'orbita' && S.weapons.length === 2"), t.ev('JSON.stringify(S.weapons.map(w=>w.id))'));
+  // la esfera atraviesa, vuelve y pega a la ida y a la vuelta
+  const abierto = t.ev(`(() => { for (let k = 0; k < 900; k++) { const x = (CX - 15 + (k % 30)) * 16 + 8, y = (CY - 15 + (k / 30 | 0)) * 16 + 8; let ok = true; for (let d = 0; d <= 150 && ok; d += 6) if (solidT(Math.floor((x + d) / 16), Math.floor(y / 16)) || !boxFree(x + d, y, 4)) ok = false; if (ok) { P.x = x; P.y = y; return true; } } return false; })()`);
+  t.ok('Hay un lugar abierto en Alba para probar la esfera', abierto, '');
+t.ev("enemies = []; DUN = null; boss = null; P.ang = 0; P.cd = 0; for (let i = 0; i < 3; i++) { const e = mkEnemy('babosa', 3, P.x + 30 + i * 18, P.y); e.hp = e.max = 9999; e.spd = 0; enemies.push(e); } input.atk = true;");
+  t.frames(2);
+  t.ok('La esfera sale al lanzarla', t.ev('!!BALL'), '');
+  let vuelve = false; for (let i = 0; i < 150; i++) { t.ev('input.atk = false; for (const e of enemies) { e.x = e.hx || e.x; }'); t.frames(1); if (!t.ev('!!BALL')) { vuelve = true; break; } }
+  t.ok('La esfera vuelve a la mano', vuelve, '');
+  t.ok('La esfera atraviesa a los tres enemigos', t.ev('enemies.filter(e => e.max === 9999 && e.hp < 9999).length') === 3, t.ev('enemies.map(e => 9999 - e.hp).join(",")'));
+  // cargada: gira en el extremo
+  t.ev("enemies = []; P.ang = 0; P.cd = 0; P.chg = 1; input.atkHeld = false; combatInput(.016);"); let giro = false; for (let i = 0; i < 50 && !giro; i++) { t.frames(1); giro = t.ev("!!BALL && BALL.ph === 'giro'"); }
+  t.ok('La esfera cargada se queda girando', giro, t.ev('BALL ? BALL.ph : "sin esfera"'));
+  corre(120);
+  // aliento: más daño, Puño del Alba
+  t.ok('El botón táctil Estilo aparece con dos estilos', t.ev("hud(.016), !$('bX').classList.contains('hidden')"), '');
+  t.ev("input.sx = true;"); t.frames(2);
+  t.ok('Cambiar de estilo vuelve a los puños', t.ev("node(W()).type === 'aliento'"), '');
+
+  // ---------- árbol de formas: 4, 16 y 64 ----------
+  t.ok('Cada estilo tiene 85 formas: 4, luego 16 y 64 finales', t.ev("['aliento','orbita'].every(ty => { const ns = Object.values(WEAP).filter(n => n.type === ty); const by = k => ns.filter(n => n.tier === k).length; return ns.length === 85 && by(1) === 4 && by(2) === 16 && by(3) === 64; })"), '');
+  t.ok('Cada forma que no es final se abre en 4 (una por atributo) y las finales no se abren', t.ev("Object.values(WEAP).every(n => n.tier < 3 ? n.children.length === 4 && new Set(n.children.map(c => TPL[WEAP[c].i].path[n.tier])).size === 4 : n.children.length === 0)"), '');
+  t.ok('Las ramas nunca se juntan: cada forma viene de una sola', t.ev("Object.values(WEAP).every(n => n.parents.length === (n.tier ? 1 : 0))"), '');
+  t.ok('Las 170 formas tienen nombres distintos', t.ev("new Set(Object.values(WEAP).map(n => n.name)).size === 170"), t.ev("Object.values(WEAP).map(n => n.name).filter((x, i, a) => a.indexOf(x) !== i).join(', ')"));
+  t.ok('Ninguna evolución pide elementos, solo nivel y atributos', t.ev("Object.values(WEAP).every(n => Object.keys(n.req).every(k => ['lvl','vel','atq','ran','cri'].includes(k)))"), '');
+  t.ok('Ataque + ataque pide más ataque que ataque + rango', t.ev("WEAP['aliento' + pathIdx([1, 1])].req.atq > WEAP['aliento' + pathIdx([1, 2])].req.atq && WEAP['aliento' + pathIdx([1, 2])].req.ran > 0"), '');
+  t.ev("S.eq = 0; menuW = 0; W().pm = 3; W().s.vel = 0; XACTS.pt('vel'); XACTS.pt('vel')");
+  t.ok('Un punto de mejora suma 3 al atributo elegido', t.ev("W().s.vel === 6 && W().pm === 1"), t.ev('JSON.stringify(W())'));
+  t.ev("W().lvl = 5; W().s.vel = 10; evolve(W(), 'aliento' + pathIdx([0]))");
+  t.ok('Con nivel y velocidad, el aliento evoluciona por la rama de velocidad', t.ev("W().id === 'aliento' + pathIdx([0]) && W().lvl === 1"), t.ev('W().id'));
+  t.ev("W().lvl = 8; W().s.vel = 30; W().s.ran = 12; evolve(W(), 'aliento' + pathIdx([0, 2]))");
+  t.ok('Velocidad + rango se abre desde velocidad', t.ev("W().id === 'aliento' + pathIdx([0, 2])"), t.ev('W().id'));
+  t.ok('La velocidad acorta la espera entre golpes y el rango alarga los puños', t.ev("velMul(W()) > 1.1 && ranPx(W()) > 2"), t.ev('[velMul(W()), ranPx(W())].join()'));
+  t.ok('El árbol muestra el camino elegido y sus 4 formas siguientes', t.ev("(() => { treeType = 'aliento'; menuW = 0; menuNode = W().id; const h = tabArbol(); return (h.match(/class=\"node/g) || []).length === 13 && h.includes(WEAP['aliento' + pathIdx([0, 2, 3])].name); })()"), t.ev("(tabArbol().match(/class=\"node/g) || []).length"));
+  t.ok('El menú de estilos permite repartir puntos en los 4 atributos', t.ev("(() => { const h = tabArmas(); return ['pt:vel','pt:atq','pt:ran','pt:cri'].every(k => h.includes(k)); })()"), '');
+
+  // ---------- espíritus: despertares por camino ----------
+  t.ok('Cada espíritu tiene 85 formas (4, 16 y 64 finales) con nombres distintos', t.ev("Object.keys(MF).length === 510 && GORDER.every(ty => Object.values(MF).filter(f => f.type === ty && f.tier === 3).length === 64) && new Set(Object.values(MF).map(f => f.n)).size === 510 && Object.values(MF).every(f => f.tier < 3 ? f.children.length === 4 : !f.children.length)"), t.ev("Object.keys(MF).length"));
+  t.ok('Las 510 formas de espíritu se dibujan sin errores', t.ev("(() => { const c = mk(48, 48), old = ctx; ctx = c.getContext('2d'); try { for (const id in MF) { drawMinion(id, 24, 46, 1, .3, false, 0, 0, false, false); drawMinion(id, 24, 46, -1, 1.1, true, 0, 0, false, false); drawMinion(id, 24, 46, 1, 2, false, 0, 0, false, true); } return true; } catch (e) { return String(e); } finally { ctx = old; } })()") === true, '');
+  t.ev("S.minions = []; S.mq = -1; S.mq2 = -1; giveMin('eco', true); mSel = 0; addMXP(1e5, S.minions[0])");
+  t.ok('El espíritu ya no despierta solo: espera que elijas su camino', t.ev("S.minions[0].lvl === MLVLMAX && S.minions[0].f === 'eco0' && S.minions[0].pts === 2 * (MLVLMAX - 1)"), t.ev('JSON.stringify(S.minions[0])'));
+  t.ev("espAct('msel', '0'); espAct('mawk', 'eco:a')");
+  t.ok('Sin atributos suficientes no despierta', t.ev("S.minions[0].f === 'eco0'"), t.ev('S.minions[0].f'));
+  t.ev("espAct('mpt', 'atq5'); espAct('mpt', 'atq5'); espAct('mawk', 'eco:a')");
+  t.ok('Con ataque 8 o más despierta por el camino de ataque, con su diseño', t.ev("S.minions[0].f === 'eco:a' && MF['eco:a'].n.includes('Fuerte') && S.minions[0].st.atq === 10 && S.minions[0].pts === 2 * (MLVLMAX - 1) - 10"), t.ev('JSON.stringify(S.minions[0])'));
+  t.ev("espAct('mpt', 'atq5'); espAct('mpt', 'atq5'); for (let i = 0; i < 4; i++) espAct('mpt', 'ran5'); espAct('mawk', 'eco:ar'); espAct('mpt', 'atq5'); espAct('mpt', 'atq5'); for (let i = 0; i < 3; i++) espAct('mpt', 'cri5'); espAct('mawk', 'eco:arc')");
+  t.ok('Ataque, luego rango, luego crítico: llega a su forma final propia', t.ev("S.minions[0].f === 'eco:arc' && MF['eco:arc'].tier === 3 && !MF['eco:arc'].children.length"), t.ev('S.minions[0].f + " " + JSON.stringify(S.minions[0].st)'));
+  t.ok('Un espíritu de velocidad pega más seguido y uno de rango llega más lejos', t.ev("(() => { const a = { f: 'eco:vvv', lvl: 30, st: { vel: 40, atq: 0, ran: 0, cri: 0 } }, b = { f: 'eco:rrr', lvl: 30, st: { vel: 0, atq: 0, ran: 40, cri: 0 } }, c = { f: 'eco0', lvl: 30, st: { vel: 0, atq: 0, ran: 0, cri: 0 } }; return mRate(a) < mRate(c) * .7 && mReach(b, 22) > mReach(c, 22) + 10 && mCrit({ f: 'eco:ccc', lvl: 30, st: { cri: 30 } }) > mCrit(c) + .2; })()"), '');
+  t.ok('El menú de espíritus permite repartir puntos y elegir el despertar', t.ev("(() => { giveMin('vendaval', true); mSel = S.minions.length - 1; addMXP(1e5, S.minions[mSel]); espAct('mpt', 'cri5'); espAct('mpt', 'cri5'); const h = tabEsp(); return h.includes('mpt:vel5') && h.includes(MF['vendaval:v'].title) && h.includes('mawk:vendaval:c') && !h.includes('mawk:vendaval:v'); })()"), '');
+  const golpe = (al) => t.ev(`(() => { enemies = []; const e = mkEnemy('babosa', 3, P.x + 12, P.y); e.hp = e.max = 9999; enemies.push(e); P.al = ${al}; P.ang = 0; rnd = () => .5; hitEnemy(e, W(), 0, 1, true); return 9999 - e.hp; })()`);
+  const d0 = golpe(0), d100 = golpe(100);
+  t.ok('Con el aliento lleno los puños pegan más fuerte', d100 > d0 * 1.1, `vacío ${d0}, lleno ${d100}`);
+  t.ev("enemies = []; for (let i = 0; i < 2; i++) { const e = mkEnemy('esqueleto', 5, P.x + 16, P.y + (i ? 6 : -6)); e.hp = e.max = 9999; e.spd = 0; enemies.push(e); } P.al = 100; P.cd = 0; P.ang = 0; P.chg = 1; input.atkHeld = false; combatInput(.016);");
+  t.frames(3);
+  t.ok('El Puño del Alba gasta aliento y golpea en área', t.ev('P.al < 80 && enemies.every(e => e.hp < 9999)'), t.ev('JSON.stringify({al:P.al, hp:enemies.map(e=>e.hp)})'));
+  t.ev('S.hp = 50; P.inv = 0; P.al = 100;'); const sinAl = t.ev('(() => { P.al = 0; P.inv = 0; const h = S.hp; hurtPlayer(30, P.x + 10, P.y); return h - S.hp; })()');
+  t.ev('S.hp = 50; P.inv = 0;'); const conAl = t.ev('(() => { P.al = 100; P.inv = 0; const h = S.hp; hurtPlayer(30, P.x + 10, P.y); return h - S.hp; })()');
+  t.ok('Con el aliento lleno Rocco recibe menos daño', conAl < sinAl, `sin aliento ${sinAl}, con aliento ${conAl}`);
+  t.ok('Los estilos no se desgastan', t.ev('S.weapons.every(w => w.dur === MAXDUR[node(w).tier])'), '');
+  t.ok('Cada pueblo tiene casas de su propio estilo', t.ev("[0,1,2,3,4].map(ti => houseSpr(HOUSES.find(h => h[3] === ti && h[4] === 2)).c).every((c, i, a) => a.indexOf(c) === i)"), '');
+  t.ok('Los menús de estilos, árbol y entrenamiento se arman', t.ev("(() => { openMenu('armas'); const a = tabArmas(); treeType = 'orbita'; const b = tabArbol(); const c = tabForja(); closeMenu(); return a.includes('Tus estilos') && b.includes('Órbita') && c.length > 0; })()"), '');
+  t.ev('rnd = Math.random; enemies = [];'); corre(20);
+  sinErrores('Los estilos, los maestros y los pueblos funcionan sin errores');
 
   // ---------- la planilla llegó al juego ----------
   let malos = [];
@@ -42,7 +127,7 @@ module.exports = async (t) => {
   t.ok('Los espíritus tienen los números y nombres de la planilla', malos.length === 0, malos.join(', '));
   malos = [];
   for (const k in D.WTYPES) { const o = JSON.parse(t.ev(`JSON.stringify(WTYPES['${k}'])`)); if (o.mul !== D.WTYPES[k].mul || o.cd !== D.WTYPES[k].cd) malos.push(k); }
-  t.ok('Las armas tienen los números de la planilla', malos.length === 0, malos.join(', '));
+  t.ok('Los estilos tienen los números de la planilla', malos.length === 0, malos.join(', '));
   const hpB = t.ev(`mkBoss(BOSSES[0], 0, 0).max`), esp = Math.max(1, Math.round(Math.round(D.BOSSES[0].hp * 1.9) * D.G.vida_jefes));
   t.ok('Los ajustes globales se aplican a los jefes', hpB === esp, `vida ${hpB}, esperaba ${esp}`);
 

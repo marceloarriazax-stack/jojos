@@ -2,12 +2,18 @@
 
 RPG de acción en pixel art que se juega en el navegador, con controles táctiles o teclado.
 
-Rocco Valente lleva dentro un espíritu de combate que aparece detrás de él y lanza ráfagas de puñetazos. Cada jefe de caverna que vences despierta un espíritu nuevo y más fuerte (seis en total), que sube de nivel y despierta dos veces.
+Rocco Valente lleva dentro un espíritu de combate que aparece detrás de él y lanza ráfagas de puñetazos. Cada jefe de caverna que vences despierta un espíritu nuevo y más fuerte (seis en total), que sube de nivel, reparte puntos en velocidad, ataque, rango y crítico, y despierta tres veces (Nv 10, 25 y 35) por el camino que elijas.
+
+Rocco no usa armas: pelea con dos estilos que le enseñan dos maestros de Alba. El **Maestro Tadeo** enseña el **Aliento del Alba** (puños que se hacen más fuertes, rápidos y resistentes mientras más llena está la barra de aliento) y **Valka la Lanzadora** enseña la **Órbita de Acero** (una esfera que atraviesa a los enemigos y vuelve a la mano). Cada estilo tiene su propio árbol de 85 formas.
+
+**Árboles por atributo.** Los estilos y los espíritus evolucionan según cuatro atributos: velocidad, ataque, rango y crítico. La primera evolución elige uno (4 formas); cada forma se abre en 4 más mezclando un segundo atributo (16 combinaciones, como ataque + rango), y cada combinación se abre otra vez en 4 (64 formas finales). Las ramas nunca se juntan y el primer atributo elegido pesa más. Cada nivel de un estilo da 1 punto de mejora (+3 a un atributo) y cada nivel de un espíritu da 2 puntos. Los elementos (fuego, hielo, rayo, viento, luz) siguen como atributos que se suben fundiendo materiales, sin gastar puntos, y ninguna evolución los pide. Cada camino de espíritu tiene su propio dibujo: el primer atributo cambia la silueta, el segundo agrega un accesorio y el tercero un aura. Las partidas anteriores pasan al camino de ataque (estilos) o al camino propio de cada espíritu. Cada pueblo tiene casas, puestos y gente con su propio estilo.
 
 ## Cómo jugar
 
 Abre `index.html` en el navegador. Es un solo archivo, no necesita instalar nada.
 
+- **Atacar** (Espacio o J): puñetazos con el Aliento del Alba, o lanzar la esfera con la Órbita de Acero. Mantén y suelta para el golpe cargado: patada giratoria o Puño del Alba (gasta 35 de aliento), o esfera que gira en el extremo.
+- **Cambiar de estilo** (tocar el nombre del estilo arriba a la izquierda, o tecla X).
 - **Ráfaga** (mantener, tecla R): ráfaga de golpes del espíritu, gasta energía.
 - **Técnica** (tecla T): técnica especial del espíritu. Mantenla para posar y llenar la barra de Pose, y suéltala para una técnica potenciada.
 - **Cambiar** (tecla C): cambia entre el espíritu al frente y el de apoyo.
@@ -21,7 +27,10 @@ La partida se guarda en el navegador (clave `destinoInd_v1`).
 - `base/ecos.html`: el motor base (Ecos del Alba).
 - `src/guardianes.js`: los espíritus de combate, la barra de Pose, la guardia de jefes y el cambio de espíritu.
 - `src/hero.js`: el dibujo y las poses de Rocco.
-- `datos/estadisticas.xlsx`: la planilla con los números del juego (espíritus, enemigos, jefes, armas y zonas).
+- `src/estilos_datos.js` y `src/estilos_nombres.js`: los números y los nombres de los dos estilos de lucha (reemplazan a las armas del motor base).
+- `src/estilos.js`: cómo pelean los estilos (aliento, Puño del Alba, esfera que va y vuelve), su menú, sus iconos y el paso de las armas de partidas viejas al Aliento del Alba.
+- `src/pueblos.js`: los maestros, la gente de cada pueblo, sus conversaciones y las casas y puestos con el estilo de cada pueblo.
+- `datos/estadisticas.xlsx`: la planilla con los números del juego (espíritus, enemigos, jefes, estilos y zonas).
 - `datos/enemigos_nuevos.json` y `sprites/`: los enemigos dibujados con el generador de sprites.
 - `datos/mapas.json` y `mapas/`: los pisos de mazmorra diseñados con el generador de mapas.
 - `herramientas/`: el taller en Python (abajo).
@@ -49,7 +58,7 @@ Las pruebas y la calibración del simulador además necesitan [Node.js](https://
 python3 herramientas/planilla.py revisar
 ```
 
-Abre `datos/estadisticas.xlsx` en Excel, LibreOffice o Google Sheets (bajándola como .xlsx). Las columnas amarillas se pueden cambiar: vida, ataque, velocidad y experiencia de enemigos y jefes, daño y recargas de los espíritus, armas, qué enemigos salen en cada zona y unos ajustes globales (por ejemplo, multiplicar la vida de todos los jefes). Las grises son solo para mirar. Guarda la planilla en el mismo lugar y corre `python3 build.py`: el juego queda con tus números. Si algo está mal escrito (una letra donde va un número, un enemigo que no existe), `build.py` te dice en qué hoja, fila y columna.
+Abre `datos/estadisticas.xlsx` en Excel, LibreOffice o Google Sheets (bajándola como .xlsx). Las columnas amarillas se pueden cambiar: vida, ataque, velocidad y experiencia de enemigos y jefes, daño y recargas de los espíritus, los dos estilos de lucha (daño, rapidez, aliento, alcance y giro de la esfera), qué enemigos salen en cada zona y unos ajustes globales (por ejemplo, multiplicar la vida de todos los jefes). Las grises son solo para mirar. Guarda la planilla en el mismo lugar y corre `python3 build.py`: el juego queda con tus números. Si algo está mal escrito (una letra donde va un número, un enemigo que no existe), `build.py` te dice en qué hoja, fila y columna.
 
 `python3 herramientas/planilla.py exportar --forzar` vuelve a crear la planilla con los números originales del código (pierdes tus cambios).
 
@@ -69,7 +78,7 @@ Simula miles de peleas con las fórmulas del juego (vida, daño, defensa, guardi
 - `--calibrar` juega a los 5 jefes en el juego de verdad con un jugador automático que persigue y pega sin esquivar, y ajusta el modelo a lo que pasa en el juego (los jefes que saltan, vuelan o embisten son más difíciles de pegar). Deja el resultado en `herramientas/calibracion.json`.
 - `--informe archivo.md` guarda el informe.
 
-Es un modelo, no el juego: sirve para comparar jefes entre sí y para ver si un cambio va para el lado correcto. Los supuestos (arma, armadura, nivel del espíritu y pociones con que llega Rocco a cada jefe) están en `PERFILES`, al principio del archivo, y se pueden cambiar.
+Es un modelo, no el juego: sirve para comparar jefes entre sí y para ver si un cambio va para el lado correcto. Los supuestos (estilo de lucha y su forma, armadura, nivel del espíritu y pociones con que llega Rocco a cada jefe) están en `PERFILES`, al principio del archivo, y se pueden cambiar.
 
 ### 3. Generador de sprites
 

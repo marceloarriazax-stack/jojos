@@ -47,6 +47,7 @@ CAMBIOS = {}
 if os.path.exists(_datos.PLANILLA):
     try:
         import planilla as _planilla
+        if _planilla.migrar(_datos.PLANILLA): print('planilla: la hoja Armas pasó a ser la hoja Estilos')
         CAMBIOS = _planilla.leer(_datos.PLANILLA)
     except _planilla.ErrorPlanilla as e:
         sys.exit('Error en la planilla: ' + str(e))
@@ -106,16 +107,16 @@ rep_line_containing("if (MBOSS[k] && giveMin(MBOSS[k], true)) pages.push",
 rep("""      { n: 'Anciana Merel', t: touchUI ? 'Arrastra en la mitad izquierda de la pantalla para moverte. Toca Atacar para golpear, Rodar para esquivar y Poción para curarte.' : 'Muévete con WASD o las flechas. Espacio ataca y sirve para hablar, F bloquea, K o Mayús rueda y Q usa una poción. Tab abre el menú.' },""",
     """      { n: 'Anciana Merel', t: '¿Sientes ese frío en la espalda? Cuando la Llama se apagó, algo despertó dentro de ti: un espíritu de combate. Se llama Eco Pálido y aparece detrás de ti cuando peleas.' },
       { n: 'Anciana Merel', t: 'Ahora es débil y tímido. Pero cada guardián que liberes en el fondo de su caverna dejará su alma contigo y despertará en ti un espíritu nuevo, mucho más fuerte.' },
-      { n: 'Anciana Merel', t: touchUI ? 'Arrastra en la mitad izquierda de la pantalla para moverte. Atacar usa tu arma. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos; Técnica usa su habilidad especial. Rodar esquiva y Poción cura.' : 'Muévete con WASD o las flechas. Espacio ataca y sirve para hablar. Mantén R para la ráfaga de tu espíritu y toca T para su técnica. F bloquea, K o Mayús rueda, Q usa una poción y Tab abre el menú.' },
+      { n: 'Anciana Merel', t: touchUI ? 'Arrastra en la mitad izquierda de la pantalla para moverte. Atacar lanza tus puños. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos; Técnica usa su habilidad especial. Rodar esquiva y Poción cura.' : 'Muévete con WASD o las flechas. Espacio ataca y sirve para hablar. Mantén R para la ráfaga de tu espíritu y toca T para su técnica. F bloquea, K o Mayús rueda, Q usa una poción y Tab abre el menú.' },
       { n: 'Rocco', t: 'Un espíritu detrás de mí... Bien. Entonces que Umbra se prepare, porque no pienso pararme a medias.' },""")
 rep("      { n: 'Anciana Merel', t: 'Y no irás solo: te entrego a Guijarro, un pequeño gólem de piedra. Pelea a tu lado, crece contigo y puede evolucionar. Míralo en Menú, Espíritus.' },",
-    "      { n: 'Anciana Merel', t: 'La ráfaga gasta la energía de tu espíritu, la barra morada bajo tu arma. Se llena sola cuando no la usas. Y si te quedas quieto un momento... ya verás: los que llevan un espíritu dentro tienen una forma muy particular de pararse.' },")
+    "      { n: 'Anciana Merel', t: 'La ráfaga gasta la energía de tu espíritu, la barra morada bajo tu estilo. Se llena sola cuando no la usas. Y si te quedas quieto un momento... ya verás: los que llevan un espíritu dentro tienen una forma muy particular de pararse.' },")
 rep("    giveMin('golem', true); saveGame();", "    giveMin('eco', true); saveGame();")
 rep("else if (!S.minions.some(m => MF[m.f].type === 'golem'))", "else if (!S.minions.some(m => MF[m.f].type === 'eco'))")
 rep("$('tHelp').innerHTML = touchUI ? '<span>Mejor en horizontal. Arrastra a la izquierda para moverte.</span><span>Atacar, Bloquear, Rodar y Poción a la derecha.</span>' : '<span>WASD o flechas: moverse · Espacio: atacar y hablar · F: bloquear</span><span>K: rodar · Q: poción · Tab: menú · M: música</span>';",
     "$('tHelp').innerHTML = touchUI ? '<span>Mejor en horizontal. Arrastra a la izquierda para moverte.</span><span>Atacar, Ráfaga, Técnica, Bloquear, Rodar y Poción a la derecha.</span>' : '<span>WASD o flechas: moverse · Espacio: atacar y hablar · R: ráfaga · T: técnica</span><span>F: bloquear · K: rodar · Q: poción · Tab: menú · M: música</span>';")
 rep("<h2 style=\"font-size:30px\">La Llama del Alba vuelve a arder</h2><p>Derrotaste a Umbra y reencendiste la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class=\"mut\">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${Object.keys(S.seen).length} de 56 armas forjadas</p><p>Aún quedan armas legendarias por forjar en el árbol.</p>",
-    "<h2 style=\"font-size:30px\">La Llama del Alba vuelve a arder</h2><p>Rocco derrotó a Umbra y reencendió la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class=\"mut\">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${S.minions.length} de 6 espíritus despertados · ${Object.keys(S.seen).length} armas forjadas</p><p>Aún quedan espíritus por llevar a su forma plena y armas legendarias por forjar.</p>")
+    "<h2 style=\"font-size:30px\">La Llama del Alba vuelve a arder</h2><p>Rocco derrotó a Umbra y reencendió la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class=\"mut\">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${S.minions.length} de 6 espíritus despertados · ${Object.keys(S.seen).filter(k => WEAP[k]).length} de 28 formas de estilo</p><p>Aún quedan espíritus por llevar a su forma plena y formas de estilo por aprender.</p>")
 rep("${APP_OK ? '' : '<p class=\"mut\">En la versión de GitHub también puedes guardar y cargar la copia como archivo.</p>'}", "")
 rep("Rodar esquiva y Poción cura.</p><p>Teclado: WASD o flechas para moverte, Espacio o J para atacar e interactuar, F o U para bloquear, K o Mayús para rodar, Q para poción, Tab o I para el menú, M para la música.</p>",
     "Rodar esquiva y Poción cura. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos mientras tenga energía (la barra morada); al soltar remata con un golpe fuerte. Técnica usa la habilidad especial de tu espíritu y se recarga sola.</p><p>Teclado: WASD o flechas para moverte, Espacio o J para atacar e interactuar, R para la ráfaga, T para la técnica, F o U para bloquear, K o Mayús para rodar, Q para poción, Tab o I para el menú, M para la música.</p>")
@@ -151,15 +152,85 @@ rep("if (tg.boss) { tg.cd = Math.max(tg.cd || 0, .8); }", "if (tg.boss) { tg.cd 
 rep("if (p === 'summon' && enemies.length > 7) p = 'ring';", "if (p === 'charge3') { e.ch3 = 2; p = 'charge'; } else if (p === 'charge') e.ch3 = 0;\n  if (p === 'summon' && enemies.length > 7) p = 'ring';")
 rep("e.st = 'idle'; e.pt = 1.7; } }", "if (e.ch3 > 0) { e.ch3--; e.st = 'charge'; e.wt = .4; } else { e.st = 'idle'; e.pt = 1.7; } } }")
 rep("e.phase >= 3 ? ['rain', 'rain'] : []", "e.phase >= 3 ? ['rain', 'rain'].concat(b.fixed ? [] : ['charge3']) : []")
-rep("['msel', 'mlead', 'mfeed', 'mnode', 'mevo'].includes(k)", "['msel', 'mlead', 'msup', 'mfeed', 'mnode', 'mevo'].includes(k)")
+rep("['msel', 'mlead', 'mfeed', 'mnode', 'mevo'].includes(k)", "['msel', 'mlead', 'msup', 'mfeed', 'mnode', 'mevo', 'mpt', 'mawk'].includes(k)")
+rep("s.minions = s.minions.filter(m => m && MF[m.f]).map(m => ({ f: m.f, lvl: clamp(m.lvl | 0 || 1, 1, MLVLMAX), xp: Math.max(0, +m.xp || 0) }));", "s.minions = migrarEsp(s.minions).filter(m => MF[m.f]);")
 rep("const XTABS = [], XACTS = {}, XSAN = [];", "const XTABS = [], XACTS = {}, XSAN = [];\nXSAN.push(s => { const n = Array.isArray(s.minions) ? s.minions.length : 0; let q = Number.isInteger(s.mq2) ? s.mq2 : -1; if (q < 0 || q >= n || q === s.mq) { q = -1; for (let i = 0; i < n; i++) if (i !== s.mq) { q = i; break; } } s.mq2 = q; });")
 # textos de ayuda
 rep("Técnica usa la habilidad especial de tu espíritu y se recarga sola.</p>",
     "Técnica usa la habilidad especial de tu espíritu y se recarga sola. Si mantienes Técnica, Rocco posa y llena la barra dorada; al soltar, la técnica sale potenciada (si te golpean mientras posas, recibes más daño). Cambiar intercambia al instante tu espíritu del frente con el de apoyo, con un golpe de entrada, y cada uno guarda su propia recarga. Los jefes tienen guardia (la barra celeste): presiónalos hasta romperla y quedarán aturdidos y recibirán más daño.</p>")
 rep("R para la ráfaga, T para la técnica, F o U", "R para la ráfaga, T para la técnica (mantén para posar), C para cambiar de espíritu, F o U")
 rep("R: ráfaga · T: técnica</span>", "R: ráfaga · T: técnica (mantén: pose) · C: cambiar</span>")
-rep("Atacar, Ráfaga, Técnica, Bloquear, Rodar y Poción a la derecha.", "Atacar, Ráfaga, Técnica (mantén para posar), Cambiar, Bloquear, Rodar y Poción a la derecha.")
+rep("Atacar, Ráfaga, Técnica, Bloquear, Rodar y Poción a la derecha.", "Atacar, Ráfaga, Técnica (mantén para posar), Cambiar, Estilo, Bloquear, Rodar y Poción a la derecha.")
 rep("Ya te acompaña; puedes cambiar de espíritu en Menú, Espíritus.", "Ya te acompaña, y tu espíritu anterior queda de apoyo: toca Cambiar para intercambiarlos en plena pelea.")
+# ---------- estilos de lucha en vez de armas, maestros y pueblos con estilo propio ----------
+ED = open(os.path.join(D, 'src/estilos_datos.js'), encoding='utf-8').read()
+EN_ = open(os.path.join(D, 'src/estilos_nombres.js'), encoding='utf-8').read()
+EL = open(os.path.join(D, 'src/estilos.js'), encoding='utf-8').read()
+PU = open(os.path.join(D, 'src/pueblos.js'), encoding='utf-8').read()
+a = s.index('const WTYPES = {'); b = s.index('const WNAMES = {'); s = s[:a] + ED.rstrip() + '\n' + s[b:]  # también reemplaza TPL y TPOS
+a = s.index('const WNAMES = {'); b = s.index('const WEAP = {};') + len('const WEAP = {};'); s = s[:a] + EN_.rstrip() + s[b:]
+rep_line_containing('const SHOPW = [', 'const SHOPW = [];')
+a = s.index('// ================= audio 8 bits'); s = s[:a] + EL.rstrip() + '\n' + PU.rstrip() + '\n' + s[a:]
+# partida nueva, guardado y migración de las armas
+rep("weapons: [newWeapon('espada0')], eq: 0,", "weapons: [newWeapon('aliento0')], eq: 0,")
+rep("seen: { espada0: 1 },", "seen: { aliento0: 1 }, styl: {},")
+rep("s.weapons = s.weapons.filter(w => w && WEAP[w.id])", "s.weapons = migrarEstilos(s).filter(w => w && WEAP[w.id])")
+rep("clamp(w.dur | 0, 0, MAXDUR[WEAP[w.id].tier]), s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0 }, w.s) }));", "clamp(w.dur | 0, 0, MAXDUR[WEAP[w.id].tier]), v2: 1, s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0, vel: 0, ran: 0, cri: 0 }, w.s) }));")
+rep("if (!s.weapons.length) s.weapons = [newWeapon('espada0')];", "if (!s.weapons.length) s.weapons = [newWeapon('aliento0')];")
+rep("treeType = 'espada'", "treeType = 'aliento'")
+# velocidad con el aliento
+rep("* (P.bar > 0 ? .4 : 1);", "* (P.bar > 0 ? .4 : 1) * alSpd();")
+# menú, árbol, tienda y taller
+rep("['armas', 'Armas']", "['armas', 'Estilos']")
+rep(" if (built(th, 'taller')) t.push(['forja', 'Forja']);", "")
+rep("taller: { n: 'Taller de forja', act: 'Forja', d: 'Aquí puedes fusionar armas. Cada taller baja 10% el costo de fusión.'", "taller: { n: 'Taller de entrenamiento', act: 'Entrenar', d: 'Los del pueblo entrenan contigo. Cada taller da 10% más experiencia a tus estilos.'")
+rep("Permite construir un Taller de forja en un pueblo.", "Permite construir un Taller de entrenamiento en un pueblo.")
+rep("<h3>Armas</h3>", "")
+rep("Comprar un arma nueva te deja explorar otra rama de su árbol. ", "")
+rep("¡Bienvenido! Pociones, materiales y armas nuevas para empezar otra rama del árbol. ¿Qué te llevas?", "¡Bienvenido! Pociones, té de jengibre y materiales para mejorar tus estilos. ¿Qué te llevas?")
+rep("'Tobin vende lanzas y báculos. Cada arma tiene su propio árbol.'", "'Valka lanzó su bola por encima del molino y la atrapó de vuelta sin mirar.'")
+rep("for (let i = 0; i < 14; i++) {\n    const id = treeType + i", "for (let i = 0; i < TPL.length; i++) {\n    const id = treeType + i")
+rep('<svg width="772" height="456">', '<svg width="640" height="240">')
+rep(".tree{position:relative;width:772px;height:456px}", ".tree{position:relative;width:640px;height:240px}")
+rep("const rq = i === 0 ? 'Arma inicial'", "const rq = i === 0 ? 'Forma inicial'")
+rep("<span class=\"lg-cur\">tu arma</span>", "<span class=\"lg-cur\">tu estilo</span>")
+rep(">ya forjada</span>", ">ya aprendida</span>")
+rep("<h2>Árbol evolutivo</h2>", "<h2>Árbol de estilos</h2>")
+rep("`Aún no tienes ningún arma de tipo ${WTYPES[treeType].n.toLowerCase()}. ${shopWhere(treeType)}`", "`Aún no aprendes ${WTYPES[treeType].n}. ${shopWhere(treeType)}`")
+rep("if (n.i === 0) det += `<p>${esc(WTYPES[n.type].d)}</p>`;", "det += tierTxt(n); if (n.i === 0) det += `<p>${esc(WTYPES[n.type].d)}</p>`;")
+rep("no evoluciona directo a esta arma.", "no evoluciona directo a esta forma.")
+rep("Esta arma ya alcanzó su forma legendaria.", "Este estilo ya alcanzó su forma legendaria.")
+rep("Ese atributo ya llegó al máximo de esta arma", "Ese atributo ya llegó al máximo de este estilo")
+rep("${it.repair ? 'Reparar arma' : 'Usar'}", "Usar")
+rep("toast(n.n + ' te cobra menos por reparar', 'evo');", "toast(n.n + ' te regala materiales para tus estilos', 'evo'); addItem('afilar', 1);")
+rep("' con reparaciones más baratas'", "' con materiales para tus estilos'")
+rep("'El martillo vibra cuando lo acerco a mi arma, como si la reconociera.'", "'El martillo vibra cuando lo acerco a mis puños, como si los reconociera.'")
+rep("'Todavía quedan armas por forjar en el árbol. Creo que seguiré un rato más.'", "'Todavía quedan formas de estilo por aprender. Creo que seguiré un rato más.'")
+rep("cuida tus pociones y repara tu arma antes de que se rompa.", "cuida tus pociones y no olvides respirar.")
+rep("Mantén Atacar hasta que brille y suelta para un golpe cargado (giro o disparo que atraviesa).", "Mantén Atacar hasta que brille y suelta para un golpe cargado: con los puños, patada giratoria (o el Puño del Alba si tienes 35 de aliento); con la esfera, se queda girando en el extremo.")
+rep("C para cambiar de espíritu, F o U", "C para cambiar de espíritu, X para cambiar de estilo, F o U")
+rep("T: técnica (mantén: pose) · C: cambiar</span>", "T: técnica (mantén: pose) · C: cambiar · X: estilo</span>")
+rep("También hay armas que evolucionan, pueblos que se reconstruyen, forja, pesca", "Rocco pelea con dos estilos que le enseñan dos maestros, el Aliento del Alba y la Órbita de Acero, cada uno con su árbol de formas. También hay pueblos con estilo propio que se reconstruyen, pesca")
+# Merel cuenta de los maestros
+rep("      { n: 'Rocco', t: 'Un espíritu detrás de mí... Bien. Entonces que Umbra se prepare, porque no pienso pararme a medias.' },",
+    "      { n: 'Rocco', t: 'Un espíritu detrás de mí... Bien. Entonces que Umbra se prepare, porque no pienso pararme a medias.' },\n      { n: 'Anciana Merel', t: 'Y no pelees solo con los puños desnudos. En Alba viven dos maestros: el Maestro Tadeo enseña a respirar para que tus golpes peguen más fuerte, y Valka la Lanzadora pelea con una esfera de acero que vuelve sola a su mano. Búscalos antes de bajar.' },")
+# teclado: X cambia de estilo
+rep("KeyC: 'gc' };", "KeyC: 'gc', KeyX: 'sx' };")
+rep("else if (a === 'gc' && !e.repeat) input.gc = true;", "else if (a === 'gc' && !e.repeat) input.gc = true; else if (a === 'sx' && !e.repeat) input.sx = true;")
+# HUD: barra de aliento, nombre del estilo
+rep('<div class="bar wxp hidden" id="poseB"><i id="poseF"></i></div>', '<div class="bar wxp hidden" id="poseB"><i id="poseF"></i></div>\n    <div class="bar wxp hidden" id="alB"><i id="alF"></i></div>')
+rep("#poseF{background:linear-gradient(90deg,#d8962a,#ffe14a)}", "#poseF{background:linear-gradient(90deg,#d8962a,#ffe14a)}#alF{background:linear-gradient(90deg,#ff8a4a,#fff6d8)}#alB.full{box-shadow:0 0 0 1px #fff1b8,0 0 8px #ffd27a}")
+rep("setTxt('hWn', n.name);", "setTxt('hWn', n.name + (S.weapons.length > 1 ? ' ⇄' : '')); { const ao = alOn(); if (hc.alo !== ao) { hc.alo = ao; $('alB').classList.toggle('hidden', !ao); } if (ao) { setW('alF', (P.al || 0) / 100); const fu = (P.al || 0) >= WTYPES.aliento.alCarga; if (hc.alf !== fu) { hc.alf = fu; $('alB').classList.toggle('full', fu); } } }")
+rep("(w.dur > 0 ? w.dur + '/' + wMaxDur(w) : 'ROTA')", "(node(w).type === 'orbita' ? 'Órbita' : 'Aliento')")
+# botón táctil para cambiar de estilo (aparece con dos estilos)
+rep("#bC{", "#bX{width:46px;height:46px;right:calc(116px + env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom));background:#c8d0dc;font-size:10px}\n#bC{")
+rep('<button class="tb hidden" id="bC">Cambiar</button>', '<button class="tb hidden" id="bC">Cambiar</button>\n  <button class="tb hidden" id="bX">Estilo</button>')
+rep("tbtn('bC', () => { if (dlgOpen) return; input.gc = true; });", "tbtn('bC', () => { if (dlgOpen) return; input.gc = true; });\ntbtn('bX', () => { if (dlgOpen) return; input.sx = true; });")
+rep("$('alB').classList.toggle('hidden', !ao); }", "$('alB').classList.toggle('hidden', !ao); } const dos = S.weapons.length > 1; if (hc.bxo !== dos) { hc.bxo = dos; $('bX').classList.toggle('hidden', !dos); }")
+# personajes con más detalles, casas y puestos de cada pueblo
+rep("if (pal.bun) { R(ox + 3, oy - 3, 3, 2, h); }", "if (pal.bun) { R(ox + 3, oy - 3, 3, 2, h); } humExtra(ox, oy, dir, pal, c);")
+rep("const s = built ? OSPR[8][h ? h[2] : 0] : RUBBLE;", "const s = built ? (h ? houseSpr(h) : OSPR[8][0]) : RUBBLE;")
+rep("  if (o === 11) { const c = CHESTMAP[idx(tx, ty)];", "  if (o === 13) { const s = stallSpr(TOWNMAP[idx(tx, ty)] - 1); ctx.drawImage(s.c, X + s.dx, Y + s.dy); return; }\n  if (o === 11) { const c = CHESTMAP[idx(tx, ty)];")
 # ---------- nombres y claves propias ----------
 rep("const SKEY = 'ecosAlba_v3', OLDKEY = 'ecosAlba_v1';", "const SKEY = 'destinoInd_v1', OLDKEY = 'destinoInd_v0';")
 s = s.replace("'ecosAlba_", "'destinoInd_")
