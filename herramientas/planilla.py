@@ -142,7 +142,10 @@ def migrar(ruta=datos.PLANILLA):
     """Planillas hechas cuando Rocco usaba armas: cambia la hoja Armas por la hoja Estilos (con los números
     del código) y actualiza el Léeme. No toca las demás hojas. Devuelve True si cambió algo."""
     wb = openpyxl.load_workbook(ruta)
-    if 'Estilos' in wb.sheetnames: return False
+    cambio = _zombis(wb)
+    if 'Estilos' in wb.sheetnames:
+        if cambio: wb.save(ruta)
+        return cambio
     pos = wb.sheetnames.index('Armas') if 'Armas' in wb.sheetnames else None
     if pos is not None: del wb['Armas']
     _hoja(wb, 'Estilos', datos.cargar(con_planilla=False), pos)
@@ -151,6 +154,22 @@ def migrar(ruta=datos.PLANILLA):
         for r in range(1, ws.max_row + 1): ws.cell(r, 1).value = None
         for i, t in enumerate(LEEME, 1): ws.cell(i, 1, t).font = Font(bold=(i == 1), size=14 if i == 1 else 11)
     wb.save(ruta); return True
+
+
+def _zombis(wb):
+    """Los enemigos y jefes pasaron a ser zombis y lugartenientes del Conde Morvane: cambia los nombres que siguen
+    siendo los de antes (si escribiste otro nombre, se respeta). Devuelve True si cambió algo."""
+    import zombis
+    cambio = False
+    for hoja, viejos, nuevos in (('Enemigos', zombis.NOMBRES_VIEJOS, zombis.NOMBRES), ('Jefes', zombis.JEFES_VIEJOS, zombis.JEFES)):
+        if hoja not in wb.sheetnames: continue
+        w = wb[hoja]; enc = [str(c.value or '').strip() for c in w[1]]
+        if 'id' not in enc or 'Nombre' not in enc: continue
+        ci, cn = enc.index('id') + 1, enc.index('Nombre') + 1
+        for r in range(2, w.max_row + 1):
+            k = str(w.cell(r, ci).value or '').strip()
+            if k in viejos and w.cell(r, cn).value == viejos[k]: w.cell(r, cn).value = nuevos[k]; cambio = True
+    return cambio
 
 
 class ErrorPlanilla(Exception):

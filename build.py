@@ -47,7 +47,7 @@ CAMBIOS = {}
 if os.path.exists(_datos.PLANILLA):
     try:
         import planilla as _planilla
-        if _planilla.migrar(_datos.PLANILLA): print('planilla: la hoja Armas pasó a ser la hoja Estilos')
+        if _planilla.migrar(_datos.PLANILLA): print('planilla: actualizada (hoja Estilos y nombres de zombis)')
         CAMBIOS = _planilla.leer(_datos.PLANILLA)
     except _planilla.ErrorPlanilla as e:
         sys.exit('Error en la planilla: ' + str(e))
@@ -116,7 +116,7 @@ rep("else if (!S.minions.some(m => MF[m.f].type === 'golem'))", "else if (!S.min
 rep("$('tHelp').innerHTML = touchUI ? '<span>Mejor en horizontal. Arrastra a la izquierda para moverte.</span><span>Atacar, Bloquear, Rodar y Poción a la derecha.</span>' : '<span>WASD o flechas: moverse · Espacio: atacar y hablar · F: bloquear</span><span>K: rodar · Q: poción · Tab: menú · M: música</span>';",
     "$('tHelp').innerHTML = touchUI ? '<span>Mejor en horizontal. Arrastra a la izquierda para moverte.</span><span>Atacar, Ráfaga, Técnica, Bloquear, Rodar y Poción a la derecha.</span>' : '<span>WASD o flechas: moverse · Espacio: atacar y hablar · R: ráfaga · T: técnica</span><span>F: bloquear · K: rodar · Q: poción · Tab: menú · M: música</span>';")
 rep("<h2 style=\"font-size:30px\">La Llama del Alba vuelve a arder</h2><p>Derrotaste a Umbra y reencendiste la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class=\"mut\">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${Object.keys(S.seen).length} de 56 armas forjadas</p><p>Aún quedan armas legendarias por forjar en el árbol.</p>",
-    "<h2 style=\"font-size:30px\">La Llama del Alba vuelve a arder</h2><p>Rocco derrotó a Umbra y reencendió la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class=\"mut\">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${S.minions.length} de 6 espíritus despertados · ${Object.keys(S.seen).filter(k => WEAP[k]).length} de 28 formas de estilo</p><p>Aún quedan espíritus por llevar a su forma plena y formas de estilo por aprender.</p>")
+    "<h2 style=\"font-size:30px\">La Llama del Alba vuelve a arder</h2><p>Rocco derrotó al Conde Morvane y reencendió la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class=\"mut\">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${S.minions.length} de 6 espíritus despertados · ${Object.keys(S.seen).filter(k => WEAP[k]).length} de 170 formas de estilo</p><p>Aún quedan espíritus por llevar a su forma plena y formas de estilo por aprender.</p>")
 rep("${APP_OK ? '' : '<p class=\"mut\">En la versión de GitHub también puedes guardar y cargar la copia como archivo.</p>'}", "")
 rep("Rodar esquiva y Poción cura.</p><p>Teclado: WASD o flechas para moverte, Espacio o J para atacar e interactuar, F o U para bloquear, K o Mayús para rodar, Q para poción, Tab o I para el menú, M para la música.</p>",
     "Rodar esquiva y Poción cura. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos mientras tenga energía (la barra morada); al soltar remata con un golpe fuerte. Técnica usa la habilidad especial de tu espíritu y se recarga sola.</p><p>Teclado: WASD o flechas para moverte, Espacio o J para atacar e interactuar, R para la ráfaga, T para la técnica, F o U para bloquear, K o Mayús para rodar, Q para poción, Tab o I para el menú, M para la música.</p>")
@@ -231,6 +231,26 @@ rep("$('alB').classList.toggle('hidden', !ao); }", "$('alB').classList.toggle('h
 rep("if (pal.bun) { R(ox + 3, oy - 3, 3, 2, h); }", "if (pal.bun) { R(ox + 3, oy - 3, 3, 2, h); } humExtra(ox, oy, dir, pal, c);")
 rep("const s = built ? OSPR[8][h ? h[2] : 0] : RUBBLE;", "const s = built ? (h ? houseSpr(h) : OSPR[8][0]) : RUBBLE;")
 rep("  if (o === 11) { const c = CHESTMAP[idx(tx, ty)];", "  if (o === 13) { const s = stallSpr(TOWNMAP[idx(tx, ty)] - 1); ctx.drawImage(s.c, X + s.dx, Y + s.dy); return; }\n  if (o === 11) { const c = CHESTMAP[idx(tx, ty)];")
+# los ids de las formas de espíritu llevan ':' (eco:av), así que la acción se corta solo en el primer ':'
+rep("  const [k, v] = a.split(':'); sfx('ui');", "  const i_ = a.indexOf(':'), k = i_ < 0 ? a : a.slice(0, i_), v = i_ < 0 ? undefined : a.slice(i_ + 1); sfx('ui');")
+# ---------- zombis y el Conde Morvane (src/zombis.js y los dibujos de herramientas/zombis.py) ----------
+ZB = open(os.path.join(D, 'src/zombis.js'), encoding='utf-8').read()
+_zs = os.path.join(D, 'sprites', 'zombis.json')
+ZSPR = open(_zs, encoding='utf-8').read() if os.path.exists(_zs) else '{}'
+a = s.index('// ================= audio 8 bits'); s = s[:a] + 'const ZOMBIS_SPR = ' + ZSPR.strip() + ';\n' + ZB.rstrip() + '\n' + s[a:]
+for _v, _n in [("{ n: 'Sello de Umbra', t: k < 4 ? 'Una barrera de sombra cierra", "{ n: 'Sello de Morvane', t: k < 4 ? 'Una barrera de niebla roja cierra"),
+               ("'Una barrera de sombra cierra el camino al Santuario", "'Una barrera de niebla roja cierra el camino al Santuario"),
+               ("'Umbra sigue aquí. Acércate al altar y enfréntalo.'", "'El Conde Morvane sigue aquí. Acércate al altar y enfréntalo.'"),
+               ("'Vence otra vez a Umbra para abrir la siguiente.'", "'Vence otra vez al Conde Morvane para abrir la siguiente.'"),
+               ("Entonces que Umbra se prepare", "Entonces que ese Conde se prepare"),
+               ("' ya no tiene sombra. Te rodea", "' ya está libre de la mordida. Te rodea"),
+               ("'La sombra se deshace en mil chispas.", "'La niebla roja se deshace en mil chispas."),
+               ("'Las raíces de la Raízmadre curaban a medio valle. Ojalá vuelvan a ser buenas.'", "'Las raíces del primer árbol curaban a medio valle, antes de que mordieran a su guardiana.'"),
+               ("'Si el viento sopla del sur, el Coloso de Caelmor canta. O canturreaba, antes.'", "'Si el viento sopla del sur, se oye la armadura de Sir Osario rechinar en las ruinas.'"),
+               ("'Dicen que la Sierpe de Magma nada en la lava como yo en el río.'", "'Dicen que el Verdugo de Magma camina sobre la lava como yo por la plaza.'"),
+               ("Los guardianes, sellos y reliquias vuelven, y los monstruos son mucho más fuertes", "Los lugartenientes, sellos y reliquias vuelven, y los zombis son mucho más fuertes")]:
+    rep(_v, _n)
+s = s.replace('monstruos', 'zombis').replace('monstruo', 'zombi').replace('Monstruos', 'Zombis')
 # ---------- nombres y claves propias ----------
 rep("const SKEY = 'ecosAlba_v3', OLDKEY = 'ecosAlba_v1';", "const SKEY = 'destinoInd_v1', OLDKEY = 'destinoInd_v0';")
 s = s.replace("'ecosAlba_", "'destinoInd_")
