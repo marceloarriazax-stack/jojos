@@ -1,0 +1,102 @@
+{
+ "escarabajo": {
+  "hp": 80,
+  "atk": 17,
+  "spd": 26,
+  "xp": 32,
+  "g": [
+   2,
+   6
+  ],
+  "ai": "chase",
+  "r": 8,
+  "aff": {
+   "r": 2,
+   "h": 0.25
+  },
+  "dr": [
+   [
+    "chispa",
+    0.08
+   ],
+   [
+    "topacio",
+    0.025
+   ],
+   [
+    "escarcha",
+    0.05
+   ]
+  ],
+  "n": "Escarabajo geoda",
+  "zona": "cueva"
+ },
+ "polilla": {
+  "hp": 26,
+  "atk": 9,
+  "spd": 44,
+  "xp": 14,
+  "g": [
+   1,
+   3
+  ],
+  "ai": "flyshoot",
+  "r": 6,
+  "shot": {
+   "c": "#ffb07a",
+   "s": 75
+  },
+  "aff": {
+   "f": 2,
+   "v": 2
+  },
+  "dr": [
+   [
+    "ascua",
+    0.07
+   ],
+   [
+    "pluma",
+    0.06
+   ],
+   [
+    "pocion",
+    0.05
+   ]
+  ],
+  "n": "Polilla cenicienta",
+  "zona": "bosque"
+ },
+ "topo": {
+  "hp": 60,
+  "atk": 15,
+  "spd": 30,
+  "xp": 24,
+  "g": [
+   2,
+   5
+  ],
+  "ai": "charge",
+  "r": 7,
+  "aff": {
+   "h": 2,
+   "f": 0.25
+  },
+  "dr": [
+   [
+    "afilar",
+    0.08
+   ],
+   [
+    "colmillo",
+    0.03
+   ],
+   [
+    "piedra",
+    0.06
+   ]
+  ],
+  "n": "Topo zapador",
+  "zona": "ruinas"
+ }
+}

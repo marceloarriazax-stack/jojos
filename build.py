@@ -40,6 +40,31 @@ rep('<div class="bar wxp"><i id="wxpF"></i></div>', '<div class="bar wxp"><i id=
 rep('<button class="tb" id="bP">Poción<br><span id="bPn">3</span></button>',
     '<button class="tb" id="bP">Poción<br><span id="bPn">3</span></button>\n  <button class="tb hidden" id="bE">Ráfaga</button>\n  <button class="tb hidden" id="bS">Técnica</button>')
 
+# ---------- datos de la planilla (datos/estadisticas.xlsx) ----------
+sys.path.insert(0, os.path.join(D, 'herramientas'))
+import datos as _datos
+CAMBIOS = {}
+if os.path.exists(_datos.PLANILLA):
+    try:
+        import planilla as _planilla
+        CAMBIOS = _planilla.leer(_datos.PLANILLA)
+    except _planilla.ErrorPlanilla as e:
+        sys.exit('Error en la planilla: ' + str(e))
+    print('planilla: usando', os.path.relpath(_datos.PLANILLA, D))
+AJG = dict(_datos.originales()['G']); AJG.update(CAMBIOS.pop('G', {}))
+n = G.count('const MF = {};')
+if n != 1: sys.exit('No encontré dónde poner los datos de la planilla en src/guardianes.js')
+G = G.replace('const MF = {};', _datos.nuevos_js() + _datos.parche_js(CAMBIOS) + 'const MF = {};')
+old_md = "* (1 + gearStat('mdmg') / 100);"
+if G.count(old_md) != 1: sys.exit('No encontré el cálculo de daño del espíritu en src/guardianes.js')
+G = G.replace(old_md, "* (1 + gearStat('mdmg') / 100) * AJG.danio_espiritus;")
+G = G.rstrip() + '\n' + _datos.parche_globales_js(AJG)
+# dibujo de los enemigos hechos con el generador de sprites
+rep("  const top = y - e.r * 2 - 4 - z;\n  switch (e.k) {", "  const top = y - e.r * 2 - 4 - z;\n  if (SPRX[e.k]) { drawSprX(e, fl, x, y, z, f); ctx.globalAlpha = 1; return; }\n  switch (e.k) {")
+# pisos diseñados con el generador de mapas: reemplazan al piso al azar
+rep("function genDungeon(z, fl, mode) {\n", "function genDungeon(z, fl, mode) {\n  { const MP = mode === 'normal' && MAPAS.find(m => m.z === z && m.fl === fl); if (DUN) DUN.disenado = MP ? MP.nombre : null; if (MP) return mapaDisenado(MP, z, fl); }\n")
+rep("banner(DNAMES[z], 'Piso '", "banner(DUN.disenado ? DNAMES[z] + ': ' + DUN.disenado : DNAMES[z], 'Piso '")
+G = G.rstrip() + '\n' + _datos.mapas_js()
 # ---------- espíritus: se reemplaza la sección completa ----------
 a = s.index('// ================= espíritus aliados'); b = s.index('// ================= sistemas: construcción')
 s = s[:a] + G.rstrip() + '\n' + s[b:]

@@ -1,0 +1,47 @@
+{
+ "movilidad": {
+  "b1": 0.791,
+  "b2": 0.564,
+  "b3": 0.759,
+  "b4": 0.598,
+  "b5": 0.516
+ },
+ "juego": [
+  {
+   "jefe": 0,
+   "vida": 3572,
+   "seg": 33.11610000000094,
+   "dps": 107.86294279821291,
+   "termino": true
+  },
+  {
+   "jefe": 1,
+   "vida": 7657,
+   "seg": 35.6378000000005,
+   "dps": 214.8561359006418,
+   "termino": true
+  },
+  {
+   "jefe": 2,
+   "vida": 12578,
+   "seg": 40.8147999999996,
+   "dps": 308.1725256524624,
+   "termino": true
+  },
+  {
+   "jefe": 3,
+   "vida": 16169,
+   "seg": 45.08999999999886,
+   "dps": 292.65912619206773,
+   "termino": false
+  },
+  {
+   "jefe": 4,
+   "vida": 28557,
+   "seg": 45.08999999999886,
+   "dps": 468.86227544911367,
+   "termino": false
+  }
+ ],
+ "nota": "La escribe simulador.py --calibrar. Movilidad 1 = el jefe se deja pegar como en el modelo simple."
+}

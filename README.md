@@ -21,13 +21,92 @@ La partida se guarda en el navegador (clave `destinoInd_v1`).
 - `base/ecos.html`: el motor base (Ecos del Alba).
 - `src/guardianes.js`: los espíritus de combate, la barra de Pose, la guardia de jefes y el cambio de espíritu.
 - `src/hero.js`: el dibujo y las poses de Rocco.
-- `build.py`: arma `index.html` desde la base y `src/`.
+- `datos/estadisticas.xlsx`: la planilla con los números del juego (espíritus, enemigos, jefes, armas y zonas).
+- `datos/enemigos_nuevos.json` y `sprites/`: los enemigos dibujados con el generador de sprites.
+- `datos/mapas.json` y `mapas/`: los pisos de mazmorra diseñados con el generador de mapas.
+- `herramientas/`: el taller en Python (abajo).
+- `build.py`: arma `index.html` desde la base, `src/`, la planilla, los sprites y los mapas.
 
 Para volver a armar el juego después de cambiar algo:
 
 ```
 python3 build.py
 ```
+
+## Herramientas en Python
+
+Necesitas Python 3 y dos librerías (una sola vez):
+
+```
+python3 -m pip install -r herramientas/requisitos.txt
+```
+
+Las pruebas y la calibración del simulador además necesitan [Node.js](https://nodejs.org), porque abren el juego de verdad.
+
+### 1. Planilla de estadísticas
+
+```
+python3 herramientas/planilla.py revisar
+```
+
+Abre `datos/estadisticas.xlsx` en Excel, LibreOffice o Google Sheets (bajándola como .xlsx). Las columnas amarillas se pueden cambiar: vida, ataque, velocidad y experiencia de enemigos y jefes, daño y recargas de los espíritus, armas, qué enemigos salen en cada zona y unos ajustes globales (por ejemplo, multiplicar la vida de todos los jefes). Las grises son solo para mirar. Guarda la planilla en el mismo lugar y corre `python3 build.py`: el juego queda con tus números. Si algo está mal escrito (una letra donde va un número, un enemigo que no existe), `build.py` te dice en qué hoja, fila y columna.
+
+`python3 herramientas/planilla.py exportar --forzar` vuelve a crear la planilla con los números originales del código (pierdes tus cambios).
+
+### 2. Simulador de balance
+
+```
+python3 herramientas/simulador.py
+python3 herramientas/simulador.py --ajustar
+python3 herramientas/simulador.py --aplicar
+python3 herramientas/simulador.py --calibrar
+```
+
+Simula miles de peleas con las fórmulas del juego (vida, daño, defensa, guardia de los jefes, fases, ráfagas y técnicas de los espíritus, pociones) para tres tipos de jugador: novato, promedio y experto. Para cada jefe dice cuántas veces gana cada uno, cuánto dura la pelea, cuántas pociones gasta y cuánto daño hace el espíritu. Para cada enemigo dice cuántos golpes necesita Rocco para matarlo y cuántos golpes suyos aguanta.
+
+- `--ajustar` calcula cuánto cambiar la vida y el ataque de lo que quedó fuera de la meta (las metas están al principio de `simulador.py`).
+- `--aplicar` escribe esos ajustes en la planilla. Después corre `python3 build.py`.
+- `--calibrar` juega a los 5 jefes en el juego de verdad con un jugador automático que persigue y pega sin esquivar, y ajusta el modelo a lo que pasa en el juego (los jefes que saltan, vuelan o embisten son más difíciles de pegar). Deja el resultado en `herramientas/calibracion.json`.
+- `--informe archivo.md` guarda el informe.
+
+Es un modelo, no el juego: sirve para comparar jefes entre sí y para ver si un cambio va para el lado correcto. Los supuestos (arma, armadura, nivel del espíritu y pociones con que llega Rocco a cada jefe) están en `PERFILES`, al principio del archivo, y se pueden cambiar.
+
+### 3. Generador de sprites
+
+```
+python3 herramientas/sprites.py
+python3 herramientas/sprites.py --instalar
+```
+
+Dibuja por código criaturas en pixel art con sombreado de varios tonos (las sombras se van al azul y las luces al amarillo), tramado, contorno selectivo, líneas entre partes y brillos, y arma sus animaciones: quieto, caminar, ataque y golpe. Deja en `sprites/` la hoja del juego (`<nombre>.png`, cuadros de 32×32) y una vista grande para mirarla (`<nombre>_vista.png`). Con `--instalar` las agrega al juego como enemigos nuevos (estadísticas en `datos/enemigos_nuevos.json`, filas nuevas en la planilla y su zona).
+
+Para inventar una criatura nueva, copia una de las funciones de `RECETAS` en `sprites.py` (por ejemplo `escarabajo`) y cambia formas, colores y movimientos.
+
+### 4. Generador de mapas de cavernas
+
+```
+python3 herramientas/mapas.py
+python3 herramientas/mapas.py --semilla 5
+python3 herramientas/mapas.py --solo 2:3
+```
+
+Crea pisos de mazmorra con forma de caverna: cámaras y pasadizos naturales, algunas salas talladas, pinchos atravesando los pasillos por donde sí o sí hay que pasar, rejillas de fuego en las cámaras grandes, cofres en los rincones sin salida, barriles, pilares y una sala secreta detrás de una pared agrietada (rómpela para entrar). Revisa que siempre haya camino desde la entrada hasta la escalera y a cada cofre. Los guarda en `datos/mapas.json` y deja una imagen de cada uno en `mapas/`. En el juego, esos pisos reemplazan al piso al azar (la lista está en `PISOS`, al principio de `mapas.py`; solo pisos normales, no los de jefe, guardián con llave o reliquia). Al entrar, el letrero muestra el nombre del piso. `--semilla` da otra versión de los mismos pisos.
+
+### 5. Pruebas automáticas
+
+```
+python3 herramientas/pruebas.py
+python3 herramientas/pruebas.py --armar
+```
+
+Abre el juego en un navegador de mentira dentro de Node (sin pantalla) y revisa que: carga sin errores, una partida nueva corre, guarda en `destinoInd_v1`, una partida guardada con la versión anterior sigue sirviendo, los números de la planilla llegaron al juego, cada enemigo (también los nuevos) aparece y se dibuja, los seis espíritus usan ráfaga, técnica y cambio, cada piso de cada mazmorra tiene camino a la salida y cada jefe aparece en su guarida y pelea. Con `--armar` primero arma el juego. Termina con error si algo falla.
+
+### Orden recomendado para un cambio
+
+1. Cambia números en la planilla, o crea sprites o mapas nuevos.
+2. `python3 build.py`
+3. `python3 herramientas/simulador.py` para ver cómo quedó la dificultad.
+4. `python3 herramientas/pruebas.py` antes de subir.
 
 ## Jugar desde GitHub
 
