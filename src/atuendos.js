@@ -67,7 +67,7 @@ function tabModa() {
   return `<h2>Vestuario de Rocco</h2><p class="mut">Atuendos, peinados y tintes de diseño propio. ${enPueblo() ? 'Estás en un pueblo: puedes comprar.' : 'Para comprar tienes que estar en un pueblo; lo que ya tienes lo puedes usar en cualquier parte.'} Tienes ${S.gold} de oro.</p>
   ${seccion('at', 'Atuendos')}${seccion('pe', 'Peinados')}${seccion('ti', 'Tintes de pelo')}`;
 }
-XTABS.push({ k: 'moda', n: 'Vestuario', f: tabModa });
+XTABS.push({ k: 'moda', n: 'Vestuario', f: () => tabModa() });
 XACTS.look = v => {
   if (!lookOk()) return;
   const [t, id] = String(v).split('.'), it = LOOKS[t] && LOOKS[t][id]; if (!it) return;

@@ -106,6 +106,34 @@ t.ev("enemies = []; DUN = null; boss = null; P.ang = 0; P.cd = 0; for (let i = 0
   t.ok('El grito se puede apagar en Ajustes', t.ev("!GRITO_ON && !nums.some(n => n.txt === '¡DALE!') && tabAjustes().includes('Grito de ráfaga: no')"), t.ev("nums.map(n => n.txt).slice(0, 5).join(' ')"));
   t.ev("menuAct('grito'); S.minions = []; S.mq = -1; MIN = null"); corre(5);
 
+  // ---------- vecinos rescatados y tablón de retos ----------
+  t.ok('Cada caverna tiene un vecino atrapado en un piso normal', t.ev("RESCATES.every(r => { const fl = pisoRescate(r.z), f = floorMode(r.z, fl); return !f.relic && !f.elite && !f.last; }) && new Set(RESCATES.map(r => r.z)).size === 5"), '');
+  t.ev("S.rescate = {}; enterDungeon(ENTR.find(e => e.z === 1), pisoRescate(1))"); corre(10);
+  t.ok('En su piso aparece el vecino en una jaula, rodeado de zombis', t.ev("npcs.some(n => n.role === 'cautivo' && n.resc === 'pina') && enemies.filter(e => dist(e.x, e.y, npcs.find(n => n.role === 'cautivo').x, npcs.find(n => n.role === 'cautivo').y) < 80).length >= 1"), t.ev("npcs.filter(n => n.role === 'cautivo').length + ' cautivos, ' + enemies.length + ' zombis'"));
+  t.ev("TALKN = null; talk(npcs.find(n => n.role === 'cautivo'))");
+  t.ok('Con zombis cerca, el vecino pide que los saques primero', t.ev("!S.rescate.pina && dlgOpen && $('dlgText').textContent.includes('Sácalos primero')"), t.ev("$('dlgText').textContent"));
+  t.ev("dq = []; $('dlg').classList.add('hidden'); dlgOpen = false; updPause(); enemies = []; TALKN = null; talk(npcs.find(n => n.role === 'cautivo'))"); cierra();
+  t.ok('Sin zombis cerca, liberarlo funciona y la jaula desaparece', t.ev("S.rescate.pina === 1 && !npcs.some(n => n.role === 'cautivo')"), t.ev('JSON.stringify(S.rescate)'));
+  t.ev("exitDungeon(); P.x = CX * 16 + 8; P.y = (CY + 2) * 16 + 8"); corre(80);
+  t.ok('Pina se muda a Alba y cada día regala 2 pociones', t.ev("(() => { const n = npcs.find(q => q.id === 'pina'); if (!n || n.town !== 0) return false; const p0 = S.inv.pocion || 0; TALKN = null; talk(n); dq = []; $('dlg').classList.add('hidden'); dlgOpen = false; updPause(); const p1 = S.inv.pocion || 0; talk(n); dq = []; $('dlg').classList.add('hidden'); dlgOpen = false; updPause(); return p1 === p0 + 2 && (S.inv.pocion || 0) === p1; })()"), t.ev("JSON.stringify({n: npcs.filter(q => q.role === 'rescatado').map(q => q.id), p: S.inv.pocion})"));
+  t.ev("S.rescate.fausto = 1; S.lookOwn['at.ambar'] = 1"); corre(70);
+  t.ok('Fausto regala sus atuendos únicos, que no se pueden comprar', t.ev("S.lookOwn['at.ambar'] && !S.lookOwn['at.tormenta'] && tabModa().includes('Regalo de Fausto') && (() => { const g = S.gold; menuAct('look:at.tormenta'); return S.gold === g && S.look.at !== 'tormenta'; })()"), '');
+  t.ev("S.retos = null"); 
+  t.ok('El tablón tiene tres retos del día, distintos entre sí', t.ev("(() => { const r = retosHoy(); return r.dia === hoy() && r.l.length === 3 && new Set(r.l.map(o => o.k)).size === 3 && r.l[2].premio === 'ropa'; })()"), t.ev("JSON.stringify(retosHoy().l.map(o => o.d))"));
+  t.ev("S.retos.l[0] = { k: 'todos', n: 3, p: 0, ok: 0, oro: 100, d: 'Vence a 3 zombis' }; S.retos.l[2] = { k: 'rafaga', n: 1, p: 0, ok: 0, oro: 200, d: 'Usa la Ráfaga', premio: 'ropa' }; for (let i = 0; i < 3; i++) { const e = mkEnemy('babosa', 1, P.x + 200, P.y); enemies.push(e); killEnemy(e); }");
+  t.ok('Vencer zombis hace avanzar el reto', t.ev("S.retos.l[0].p === 3"), t.ev('S.retos.l[0].p'));
+  t.ev("const g0 = S.gold; window.__g0 = g0; menuAct('reto:0')");
+  t.ok('Cobrar el reto en el pueblo da el oro', t.ev("S.retos.l[0].ok === 1 && S.gold === window.__g0 + 100"), t.ev('S.gold - window.__g0'));
+  t.ev("S.minions = []; S.mq = -1; giveMin('eco', true); spawnMin(); P.en = 100; input.gb = true"); corre(8); t.ev("input.gb = false"); corre(10);
+  t.ev("window.__own = Object.keys(S.lookOwn).length; menuAct('reto:2')");
+  t.ok('Usar la Ráfaga cumple su reto y el tercer reto regala una pieza de Vestuario', t.ev("S.retos.l[2].ok === 1 && Object.keys(S.lookOwn).length === window.__own + 1"), t.ev("JSON.stringify(S.retos.l[2]) + ' ' + Object.keys(S.lookOwn).length + ' ' + window.__own"));
+  t.ok('El tablón se arma con los retos y los vecinos', t.ev("(() => { const h = tabTablon(); return h.includes('Vecinos rescatados') && h.includes('Cobrado') && h.includes(DNAMES[2]); })()"), '');
+  t.ev("S.retos.dia = '2000-01-01'");
+  t.ok('Al día siguiente salen retos nuevos', t.ev("retosHoy().dia === hoy() && retosHoy().l.every(o => !o.ok)"), '');
+  t.ev("saveGame(); beginPlay(sanitize(readSave()))"); corre(5);
+  t.ok('Los rescates y los retos se guardan en la partida', t.ev("S.rescate.pina === 1 && S.rescate.fausto === 1 && S.retos && S.retos.dia === hoy()"), t.ev("JSON.stringify({r: S.rescate, d: S.retos && S.retos.dia})"));
+  t.ev("S.minions = []; S.mq = -1; MIN = null"); corre(3);
+
   // ---------- zombis y el Conde Morvane ----------
   t.ok('Todos los enemigos son zombis (o bichos del Conde) y tienen su dibujo', t.ev("Object.keys(ZNOMBRES).every(k => EN[k] && EN[k].n === ZNOMBRES[k][1] && SPRX[k])"), t.ev("Object.keys(ZNOMBRES).filter(k => !EN[k] || EN[k].n !== ZNOMBRES[k][1] || !SPRX[k]).join(',')"));
   t.ok('Los jefes de caverna son lugartenientes del Conde y el jefe final es el Conde Morvane', t.ev("BOSSES.every(b => b.n === ZJEFES[b.id][1]) && FINALB.n.startsWith('Conde Morvane') && FINALB.minion === 'murcielago'"), t.ev("BOSSES.map(b => b.n).concat([FINALB.n]).join(' / ')"));
