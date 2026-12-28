@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Arma Destino Indomable (index.html) a partir del motor de Ecos del Alba (base/ecos.html)
+y de los archivos nuevos en src/. Uso: python3 build.py"""
+import os, re, sys
+D = os.path.dirname(os.path.abspath(__file__))
+s = open(os.path.join(D, 'base/ecos.html'), encoding='utf-8').read()
+G = open(os.path.join(D, 'src/guardianes.js'), encoding='utf-8').read()
+H = open(os.path.join(D, 'src/hero.js'), encoding='utf-8').read()
+NAME = 'Destino Indomable'
+
+def rep(old, new, count=1):
+    global s
+    n = s.count(old)
+    if n != count:
+        sys.exit(f'No calza ({n} veces, esperaba {count}): {old[:90]!r}')
+    s = s.replace(old, new)
+
+def rep_line_containing(frag, new):
+    global s
+    lines = s.split('\n'); hits = [i for i, l in enumerate(lines) if frag in l]
+    if len(hits) != 1: sys.exit(f'Línea no única ({len(hits)}): {frag[:80]!r}')
+    lines[hits[0]] = new; s = '\n'.join(lines)
+
+# ---------- cabecera ----------
+for frag in ['rel="manifest"', 'rel="icon"', 'rel="apple-touch-icon"', 'name="mobile-web-app-capable"']:
+    rep_line_containing(frag, '')
+rep_line_containing('name="claude:search"', '<meta name="claude:search" content="Destino Indomable es un RPG de acción en pixel art con vista cenital, jugable en el navegador con controles táctiles o teclado. Rocco Valente, un héroe de abrigo largo y copete imposible, lleva dentro un espíritu de combate que aparece detrás de él y lanza ráfagas de puñetazos. Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte (seis en total, cada uno con su técnica especial), que sube de nivel y despierta dos veces. También hay armas que evolucionan, pueblos que se reconstruyen, forja, pesca y cooperativo en línea.">')
+rep('<title>Ecos del Alba</title>', f'<title>{NAME}</title>')
+rep('<h1>Ecos del Alba</h1>', f'<h1>{NAME}</h1>')
+rep('<div class="sub">Un RPG de mundo abierto: sube de nivel, forja y haz evolucionar tus armas</div>',
+    '<div class="sub">Un RPG de espíritus de combate: vence a los jefes de las cavernas y despierta espíritus cada vez más fuertes</div>')
+rep('#title h1{margin:0;font-size:clamp(40px,10vw,72px);line-height:1;color:#fff6d8;text-shadow:4px 4px 0 #2c4a26,8px 8px 0 #0c141a;letter-spacing:.02em}',
+    '#title h1{margin:0;font-size:clamp(38px,9.5vw,70px);line-height:1;color:#ffe9f4;text-shadow:4px 4px 0 #5a2a86,8px 8px 0 #0c141a;letter-spacing:.02em;transform:skewX(-6deg)}')
+# botones del espíritu y barra de energía
+rep('/* panels */', '''#bE{width:64px;height:64px;right:calc(190px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));background:#d59cff;font-size:13px}
+#bS{width:56px;height:56px;right:calc(196px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));background:#ffd84a;font-size:11px}
+#genF{background:linear-gradient(90deg,#9a6cff,#e8b8ff)}
+/* panels */''')
+rep('<div class="bar wxp"><i id="wxpF"></i></div>', '<div class="bar wxp"><i id="wxpF"></i></div>\n    <div class="bar wxp hidden" id="genB"><i id="genF"></i></div>')
+rep('<button class="tb" id="bP">Poción<br><span id="bPn">3</span></button>',
+    '<button class="tb" id="bP">Poción<br><span id="bPn">3</span></button>\n  <button class="tb hidden" id="bE">Ráfaga</button>\n  <button class="tb hidden" id="bS">Técnica</button>')
+
+# ---------- espíritus: se reemplaza la sección completa ----------
+a = s.index('// ================= espíritus aliados'); b = s.index('// ================= sistemas: construcción')
+s = s[:a] + G.rstrip() + '\n' + s[b:]
+# ---------- héroe nuevo ----------
+a = s.index('// ================= gráficos extra: armas, mazmorras, contornos')
+s = s[:a] + H.rstrip() + '\n' + s[a:]
+rep("hum(x, y, Q.dir, Q.fr, HERO, Q.hurt > 0); if (Q.dir !== 3 && !Q.swing) drawHeld(w, x, y, Q); if (Q.moving) { const sx = Q.dir === 1 ? x + 4 : Q.dir === 2 ? x - 5 : x + 3; R(sx, y - 9 - (Q.fr % 2), 2, 1, HERO.acc); R(sx + (Q.dir === 1 ? 1 : -1), y - 8, 1, 1, HERO.acc); }",
+    "heroJ(x, y, Q.dir, Q.fr, HERO, Q.hurt > 0, Q.pose && !Q.swing && Q.dir !== 3); if (Q.dir !== 3 && !Q.swing && !Q.pose) drawHeld(w, x, y, Q);")
+rep("if (Q.dir === 3 && !Q.swing) drawHeld(w, x, y, Q);", "if (Q.dir === 3 && !Q.swing && !Q.pose) drawHeld(w, x, y, Q);")
+rep("hy = y - 5 - ((Q.fr === 1 || Q.fr === 3) ? 1 : 0);", "hy = y - 7 - ((Q.fr === 1 || Q.fr === 3) ? 1 : 0);")
+rep_line_containing("const HERO1 = {", "const HERO1 = { skin: '#f0c4a0', skinD: '#c88e6a', hair: '#1c1a30', hairH: '#46549a', shirt: '#3e2660', coatH: '#5c3c88', coatD: '#22143a', inner: '#d83a5a', acc: '#ffcf4a', belt: '#4a2a1a', pants: '#1e2236', boots: '#ece4d4', bootsD: '#9a8e80', cape: '#22143a' };")
+rep_line_containing("const HERO2 = {", "const HERO2 = { skin: '#d9a27a', skinD: '#a87452', hair: '#e8d8b0', hairH: '#fff6d8', shirt: '#1f5a5a', coatH: '#2f8080', coatD: '#123636', inner: '#f0e8d8', acc: '#c8d8ff', belt: '#2a1a12', pants: '#2a2a2a', boots: '#2a2228', bootsD: '#141014', cape: '#123636' };")
+rep("HERO1.cape = a ? shade(a.col, -.35) : HERO_BASE.cape; }", "HERO1.cape = a ? shade(a.col, -.35) : HERO_BASE.cape; HERO1.coatH = shade(HERO1.shirt, .22); HERO1.coatD = shade(HERO1.shirt, -.4); }")
+rep("try { hum(7, 19, 0, 0, pal, false, { noShadow: 1 }); } catch (er) { }",
+    "try { if (pal === HERO1 || pal === HERO2) heroJ(7, 25, 0, 0, pal, false, 0, { noShadow: 1 }); else hum(7, 19, 0, 0, pal, false, { noShadow: 1 }); } catch (er) { }")
+# moverse más lento durante la ráfaga
+rep("const slow = (P.swing ? (WTYPES[P.swing.type].slow || .7) : 1) * (P.blk ? .45 : P.chg > .28 ? .6 : 1);",
+    "const slow = (P.swing ? (WTYPES[P.swing.type].slow || .7) : 1) * (P.blk ? .45 : P.chg > .28 ? .6 : 1) * (P.bar > 0 ? .4 : 1);")
+# dibujo de espinas y del instante helado
+rep("if (MARKS.length) drawMarks();", "if (MARKS.length) drawMarks(); if (MARKS2.length) drawThorns();")
+rep("for (const p of parts) { ctx.globalAlpha = clamp(p.life / p.max * 1.5, 0, 1); R(p.x, p.y, p.sz, p.sz, p.col); }\n  ctx.globalAlpha = 1;",
+    "for (const p of parts) { ctx.globalAlpha = clamp(p.life / p.max * 1.5, 0, 1); R(p.x, p.y, p.sz, p.sz, p.col); }\n  ctx.globalAlpha = 1; drawFrz();")
+# ---------- controles ----------
+rep("KeyQ: 'pot' };", "KeyQ: 'pot', KeyR: 'gb', KeyT: 'gs' };")
+rep("else if (a === 'pot' && !e.repeat) input.pot = true;", "else if (a === 'pot' && !e.repeat) input.pot = true; else if (a === 'gb') input.gb = true; else if (a === 'gs' && !e.repeat) input.gs = true;")
+rep("if (KEYMAP[e.code] === 'blk') input.blk = false; });", "if (KEYMAP[e.code] === 'blk') input.blk = false; if (KEYMAP[e.code] === 'gb') input.gb = false; });")
+rep("input.atkHeld = false; input.blk = false; input.mx = input.my = 0; });", "input.atkHeld = false; input.blk = false; input.gb = false; input.mx = input.my = 0; });")
+rep("tbtn('bP', () => { input.pot = true; });", "tbtn('bP', () => { input.pot = true; });\ntbtn('bE', () => { if (dlgOpen) return; input.gb = true; }, () => { input.gb = false; });\ntbtn('bS', () => { if (dlgOpen) return; input.gs = true; });")
+# ---------- HUD ----------
+rep("setTxt('bPn', String((S.inv.pocion || 0) + (S.inv.elixir || 0)));",
+    "setTxt('bPn', String((S.inv.pocion || 0) + (S.inv.elixir || 0)));\n  { const m = curMin(), on = !!m; if (hc.gon !== on) { hc.gon = on; $('bE').classList.toggle('hidden', !on); $('bS').classList.toggle('hidden', !on); $('genB').classList.toggle('hidden', !on); } if (on) { setW('genF', (P.en ?? 100) / 100); setTxt('bS', P.spCd > 0 ? Math.ceil(P.spCd) + ' s' : 'Técnica'); const op = P.en < 20 && !P.bar ? '.55' : '1'; if (hc.beo !== op) { hc.beo = op; $('bE').style.opacity = op; } } }")
+# ---------- historia ----------
+rep("intro: ['Nilo, despierta. Anoche Umbra, el eco de la noche sin fin, apagó la Llama del Alba.', 'Umbra corrompió a los cinco guardianes que protegían el valle y cerró con sellos de sombra los caminos entre los pueblos.', 'Cada guardián se llevó un Fragmento de la Llama a lo más hondo de su mazmorra.'],",
+    "intro: ['Rocco, despierta. Anoche Umbra, el eco de la noche sin fin, apagó la Llama del Alba.', 'Umbra corrompió a los cinco guardianes que protegían el valle y cerró con sellos de sombra los caminos entre los pueblos.', 'Cada guardián se llevó un Fragmento de la Llama a lo más hondo de su caverna.'],")
+rep_line_containing("if (ti === 0 && giveMin('golem', true))",
+    "    if (ti === 0 && giveMin('eco', true)) pages.push({ n: nm, t: 'Tu espíritu todavía dormía. Dame la mano... ahí está: Eco Pálido. Mantén Ráfaga para que golpee por ti y toca Técnica para su empujón. Míralo en Menú, Espíritus.' });")
+rep_line_containing("if (MBOSS[k] && giveMin(MBOSS[k], true)) pages.push",
+    "    if (MBOSS[k] && giveMin(MBOSS[k], true)) { pages.push({ n: 'Un espíritu nuevo despierta', t: 'El alma de ' + b.n + ' ya no tiene sombra. Te rodea, te atraviesa el pecho y se queda contigo: ¡' + MT[MBOSS[k]].n + ' despertó en ti!' }, { n: MT[MBOSS[k]].n, t: MT[MBOSS[k]].d + ' Su técnica es ' + MT[MBOSS[k]].sp.n + '. Ya te acompaña; puedes cambiar de espíritu en Menú, Espíritus.' }); setTimeout(() => { if (MIN) { MIN.flare = 1.5; for (let i = 0; i < 4; i++) burst(MIN.x, MIN.y - 16, MT[MBOSS[k]].pal.g, 20); } }, 300); }")
+rep("""      { n: 'Anciana Merel', t: touchUI ? 'Arrastra en la mitad izquierda de la pantalla para moverte. Toca Atacar para golpear, Rodar para esquivar y Poción para curarte.' : 'Muévete con WASD o las flechas. Espacio ataca y sirve para hablar, F bloquea, K o Mayús rueda y Q usa una poción. Tab abre el menú.' },""",
+    """      { n: 'Anciana Merel', t: '¿Sientes ese frío en la espalda? Cuando la Llama se apagó, algo despertó dentro de ti: un espíritu de combate. Se llama Eco Pálido y aparece detrás de ti cuando peleas.' },
+      { n: 'Anciana Merel', t: 'Ahora es débil y tímido. Pero cada guardián que liberes en el fondo de su caverna dejará su alma contigo y despertará en ti un espíritu nuevo, mucho más fuerte.' },
+      { n: 'Anciana Merel', t: touchUI ? 'Arrastra en la mitad izquierda de la pantalla para moverte. Atacar usa tu arma. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos; Técnica usa su habilidad especial. Rodar esquiva y Poción cura.' : 'Muévete con WASD o las flechas. Espacio ataca y sirve para hablar. Mantén R para la ráfaga de tu espíritu y toca T para su técnica. F bloquea, K o Mayús rueda, Q usa una poción y Tab abre el menú.' },
+      { n: 'Rocco', t: 'Un espíritu detrás de mí... Bien. Entonces que Umbra se prepare, porque no pienso pararme a medias.' },""")
+rep("      { n: 'Anciana Merel', t: 'Y no irás solo: te entrego a Guijarro, un pequeño gólem de piedra. Pelea a tu lado, crece contigo y puede evolucionar. Míralo en Menú, Espíritus.' },",
+    "      { n: 'Anciana Merel', t: 'La ráfaga gasta la energía de tu espíritu, la barra morada bajo tu arma. Se llena sola cuando no la usas. Y si te quedas quieto un momento... ya verás: los que llevan un espíritu dentro tienen una forma muy particular de pararse.' },")
+rep("    giveMin('golem', true); saveGame();", "    giveMin('eco', true); saveGame();")
+rep("else if (!S.minions.some(m => MF[m.f].type === 'golem'))", "else if (!S.minions.some(m => MF[m.f].type === 'eco'))")
+rep("$('tHelp').innerHTML = touchUI ? '<span>Mejor en horizontal. Arrastra a la izquierda para moverte.</span><span>Atacar, Bloquear, Rodar y Poción a la derecha.</span>' : '<span>WASD o flechas: moverse · Espacio: atacar y hablar · F: bloquear</span><span>K: rodar · Q: poción · Tab: menú · M: música</span>';",
+    "$('tHelp').innerHTML = touchUI ? '<span>Mejor en horizontal. Arrastra a la izquierda para moverte.</span><span>Atacar, Ráfaga, Técnica, Bloquear, Rodar y Poción a la derecha.</span>' : '<span>WASD o flechas: moverse · Espacio: atacar y hablar · R: ráfaga · T: técnica</span><span>F: bloquear · K: rodar · Q: poción · Tab: menú · M: música</span>';")
+rep("<h2 style=\"font-size:30px\">La Llama del Alba vuelve a arder</h2><p>Derrotaste a Umbra y reencendiste la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class=\"mut\">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${Object.keys(S.seen).length} de 56 armas forjadas</p><p>Aún quedan armas legendarias por forjar en el árbol.</p>",
+    "<h2 style=\"font-size:30px\">La Llama del Alba vuelve a arder</h2><p>Rocco derrotó a Umbra y reencendió la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p><p class=\"mut\">Nivel ${S.lvl} · ${S.kills} enemigos vencidos · ${S.minions.length} de 6 espíritus despertados · ${Object.keys(S.seen).length} armas forjadas</p><p>Aún quedan espíritus por llevar a su forma plena y armas legendarias por forjar.</p>")
+rep("${APP_OK ? '' : '<p class=\"mut\">En la versión de GitHub también puedes guardar y cargar la copia como archivo.</p>'}", "")
+rep("Rodar esquiva y Poción cura.</p><p>Teclado: WASD o flechas para moverte, Espacio o J para atacar e interactuar, F o U para bloquear, K o Mayús para rodar, Q para poción, Tab o I para el menú, M para la música.</p>",
+    "Rodar esquiva y Poción cura. Mantén Ráfaga y tu espíritu lanza una lluvia de puñetazos mientras tenga energía (la barra morada); al soltar remata con un golpe fuerte. Técnica usa la habilidad especial de tu espíritu y se recarga sola.</p><p>Teclado: WASD o flechas para moverte, Espacio o J para atacar e interactuar, R para la ráfaga, T para la técnica, F o U para bloquear, K o Mayús para rodar, Q para poción, Tab o I para el menú, M para la música.</p>")
+# ---------- quitar la instalación como app (servicio solo del repositorio) ----------
+a = s.index("(function () {\n  try {\n    const h = location.hostname"); b = s.index('// ================= audio 8 bits')
+s = s[:a] + s[b:]
+# ---------- mejoras de combate: barra de Pose, guardia y fases de jefes, cambio rápido de espíritu ----------
+rep("#genF{background:linear-gradient(90deg,#9a6cff,#e8b8ff)}",
+    "#genF{background:linear-gradient(90deg,#9a6cff,#e8b8ff)}\n#poseF{background:linear-gradient(90deg,#d8962a,#ffe14a)}#poseB.full{box-shadow:0 0 0 1px #ffe14a,0 0 8px #ffe14a}\n#bC{width:50px;height:50px;right:calc(266px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));background:#9fe8c8;font-size:10px}\n#bossbar .gbar{height:6px;margin:2px auto 0;width:70%}#bossGF{background:linear-gradient(#e6f8ff,#5aa8e8)}#bossGB.brk #bossGF{background:linear-gradient(#fff6b8,#ffb238)}\n#bS.pw{background:#ffb238;box-shadow:0 0 0 2px #fff6d8,0 0 12px #ffe14a}")
+rep('<div class="bar wxp hidden" id="genB"><i id="genF"></i></div>', '<div class="bar wxp hidden" id="genB"><i id="genF"></i></div>\n    <div class="bar wxp hidden" id="poseB"><i id="poseF"></i></div>')
+rep('<button class="tb hidden" id="bS">Técnica</button>', '<button class="tb hidden" id="bS">Técnica</button>\n  <button class="tb hidden" id="bC">Cambiar</button>')
+rep('<div id="bossbar" class="hidden"><span id="bossN"></span><div class="bar"><i id="bossF"></i></div></div>',
+    '<div id="bossbar" class="hidden"><span id="bossN"></span><div class="bar"><i id="bossF"></i></div><div class="bar gbar" id="bossGB"><i id="bossGF"></i></div></div>')
+# teclado y táctil
+rep("KeyR: 'gb', KeyT: 'gs' };", "KeyR: 'gb', KeyT: 'gs', KeyC: 'gc' };")
+rep("else if (a === 'gs' && !e.repeat) input.gs = true;", "else if (a === 'gs' && !e.repeat) input.gsDown = true; else if (a === 'gc' && !e.repeat) input.gc = true;")
+rep("if (KEYMAP[e.code] === 'gb') input.gb = false; });", "if (KEYMAP[e.code] === 'gb') input.gb = false; if (KEYMAP[e.code] === 'gs') input.gsUp = true; });")
+rep("input.atkHeld = false; input.blk = false; input.gb = false; input.mx = input.my = 0; });", "input.atkHeld = false; input.blk = false; input.gb = false; if (P.gsHold) input.gsUp = true; input.mx = input.my = 0; });")
+rep("tbtn('bS', () => { if (dlgOpen) return; input.gs = true; });",
+    "tbtn('bS', () => { if (dlgOpen) return; input.gsDown = true; }, () => { input.gsUp = true; });\ntbtn('bC', () => { if (dlgOpen) return; input.gc = true; });")
+# HUD
+rep("setW('genF', (P.en ?? 100) / 100); setTxt('bS', P.spCd > 0 ? Math.ceil(P.spCd) + ' s' : 'Técnica');",
+    "setW('genF', (P.en ?? 100) / 100); setW('poseF', (P.pb || 0) / 100); setTxt('bS', P.spCd > 0 ? Math.ceil(P.spCd) + ' s' : (P.pb || 0) >= 50 ? 'Técnica+' : 'Técnica'); { const pw = (P.pb || 0) >= 50, fl = (P.pb || 0) >= 100; if (hc.bspw !== pw) { hc.bspw = pw; $('bS').classList.toggle('pw', pw); } if (hc.pbf !== fl) { hc.pbf = fl; $('poseB').classList.toggle('full', fl); } }")
+rep("$('genB').classList.toggle('hidden', !on); }", "$('genB').classList.toggle('hidden', !on); $('poseB').classList.toggle('hidden', !on); }")
+rep("if (hc.beo !== op) { hc.beo = op; $('bE').style.opacity = op; } } }",
+    "if (hc.beo !== op) { hc.beo = op; $('bE').style.opacity = op; } } const sw = on && !!supMin(); if (hc.gsw !== sw) { hc.gsw = sw; $('bC').classList.toggle('hidden', !sw); } if (sw) { const so = P.swCd > 0 ? '.55' : '1'; if (hc.bco !== so) { hc.bco = so; $('bC').style.opacity = so; } } }\n  if (boss) { const gst = CO.on && CO.role === 'guest', brk = boss.broken > 0; if (hc.gbh !== gst) { hc.gbh = gst; $('bossGB').classList.toggle('hidden', gst); } if (!gst) { setW('bossGF', brk ? boss.broken / GBRK : (boss.guard ?? 80) / (boss.gmax || 80)); if (hc.gbb !== brk) { hc.gbb = brk; $('bossGB').classList.toggle('brk', brk); } } }")
+rep("{ const m = curMin(); setTxt('mHud', [m ? MF[m.f].n + ' · Nv ' + m.lvl : '', buffHud()].filter(Boolean).join(' · ')); }",
+    "{ const m = curMin(), m2 = supMin(); setTxt('mHud', [m ? MF[m.f].n + ' · Nv ' + m.lvl + (m2 ? ' (apoyo: ' + MF[m2.f].n + ')' : '') : '', buffHud()].filter(Boolean).join(' · ')); }")
+# combate
+rep("if (crit) d *= 1.6; d = Math.max(1, Math.round(d));", "if (crit) d *= 1.6; d = Math.max(1, Math.round(d)); if (e.boss) d = bossGuard(e, d, fc ? 28 : big >= 2 ? 22 : big ? 12 : 7);")
+rep("S.hp -= d; P.inv = .65;", "if (P.cpose) { d = Math.round(d * 1.3); P.cpose = false; P.gsHold = false; P.pb = Math.max(0, (P.pb || 0) - 30); } S.hp -= d; P.inv = .65;")
+rep("if (tg.boss) { tg.cd = Math.max(tg.cd || 0, .8); }", "if (tg.boss) { tg.cd = Math.max(tg.cd || 0, .8); bossGuard(tg, 0, 30); }")
+rep("if (p === 'summon' && enemies.length > 7) p = 'ring';", "if (p === 'charge3') { e.ch3 = 2; p = 'charge'; } else if (p === 'charge') e.ch3 = 0;\n  if (p === 'summon' && enemies.length > 7) p = 'ring';")
+rep("e.st = 'idle'; e.pt = 1.7; } }", "if (e.ch3 > 0) { e.ch3--; e.st = 'charge'; e.wt = .4; } else { e.st = 'idle'; e.pt = 1.7; } } }")
+rep("e.phase >= 3 ? ['rain', 'rain'] : []", "e.phase >= 3 ? ['rain', 'rain'].concat(b.fixed ? [] : ['charge3']) : []")
+rep("['msel', 'mlead', 'mfeed', 'mnode', 'mevo'].includes(k)", "['msel', 'mlead', 'msup', 'mfeed', 'mnode', 'mevo'].includes(k)")
+rep("const XTABS = [], XACTS = {}, XSAN = [];", "const XTABS = [], XACTS = {}, XSAN = [];\nXSAN.push(s => { const n = Array.isArray(s.minions) ? s.minions.length : 0; let q = Number.isInteger(s.mq2) ? s.mq2 : -1; if (q < 0 || q >= n || q === s.mq) { q = -1; for (let i = 0; i < n; i++) if (i !== s.mq) { q = i; break; } } s.mq2 = q; });")
+# textos de ayuda
+rep("Técnica usa la habilidad especial de tu espíritu y se recarga sola.</p>",
+    "Técnica usa la habilidad especial de tu espíritu y se recarga sola. Si mantienes Técnica, Rocco posa y llena la barra dorada; al soltar, la técnica sale potenciada (si te golpean mientras posas, recibes más daño). Cambiar intercambia al instante tu espíritu del frente con el de apoyo, con un golpe de entrada, y cada uno guarda su propia recarga. Los jefes tienen guardia (la barra celeste): presiónalos hasta romperla y quedarán aturdidos y recibirán más daño.</p>")
+rep("R para la ráfaga, T para la técnica, F o U", "R para la ráfaga, T para la técnica (mantén para posar), C para cambiar de espíritu, F o U")
+rep("R: ráfaga · T: técnica</span>", "R: ráfaga · T: técnica (mantén: pose) · C: cambiar</span>")
+rep("Atacar, Ráfaga, Técnica, Bloquear, Rodar y Poción a la derecha.", "Atacar, Ráfaga, Técnica (mantén para posar), Cambiar, Bloquear, Rodar y Poción a la derecha.")
+rep("Ya te acompaña; puedes cambiar de espíritu en Menú, Espíritus.", "Ya te acompaña, y tu espíritu anterior queda de apoyo: toca Cambiar para intercambiarlos en plena pelea.")
+# ---------- nombres y claves propias ----------
+rep("const SKEY = 'ecosAlba_v3', OLDKEY = 'ecosAlba_v1';", "const SKEY = 'destinoInd_v1', OLDKEY = 'destinoInd_v0';")
+s = s.replace("'ecosAlba_", "'destinoInd_")
+rep("PEER_PRE = 'ecosdelalba-'", "PEER_PRE = 'destinoindomable-'")
+s = s.replace('Ecos del Alba', NAME).replace("'ecos-del-alba-nv'", "'destino-indomable-nv'")
+s = re.sub(r'\bNilo\b', 'Rocco', s)
+assert 'ecosAlba' not in s and 'Guijarro' not in s
+open(os.path.join(D, 'index.html'), 'w', encoding='utf-8').write(s)
+print('ok', len(s))
