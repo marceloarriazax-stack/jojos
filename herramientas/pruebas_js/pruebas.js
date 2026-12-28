@@ -87,6 +87,25 @@ t.ev("enemies = []; DUN = null; boss = null; P.ang = 0; P.cd = 0; for (let i = 0
   t.ok('El árbol muestra el camino elegido y sus 4 formas siguientes', t.ev("(() => { treeType = 'aliento'; menuW = 0; menuNode = W().id; const h = tabArbol(); return (h.match(/class=\"node/g) || []).length === 13 && h.includes(WEAP['aliento' + pathIdx([0, 2, 3])].name); })()"), t.ev("(tabArbol().match(/class=\"node/g) || []).length"));
   t.ok('El menú de estilos permite repartir puntos en los 4 atributos', t.ev("(() => { const h = tabArmas(); return ['pt:vel','pt:atq','pt:ran','pt:cri'].every(k => h.includes(k)); })()"), '');
 
+  // ---------- vestuario, poses y grito de ráfaga ----------
+  t.ok('Rocco empieza con el abrigo, copete y tinte de siempre', t.ev("S.look.at === 'indomable' && S.look.pe === 'copete' && S.look.ti === 'azul' && HERO1.pe === 'copete'"), t.ev('JSON.stringify(S.look)'));
+  t.ok('La pestaña Vestuario muestra atuendos, peinados y tintes con su vista previa', t.ev("(() => { const h = tabModa(); return Object.keys(ATUENDOS).concat(Object.keys(PEINADOS), Object.keys(TINTES)).every(k => h.includes('.' + k + '\"') || h.includes('En uso')) && h.includes('Comprar'); })()"), '');
+  t.ev("S.gold = 2000; P.x = CX * 16 + 8; P.y = (CY + 2) * 16 + 8"); corre(5);
+  t.ev("menuAct('look:at.carmesi'); menuAct('look:pe.rizos'); menuAct('look:ti.platino')");
+  t.ok('Comprar en el pueblo cobra el oro y Rocco cambia de atuendo, peinado y tinte', t.ev("S.gold === 2000 - 400 - 300 - 120 && S.look.at === 'carmesi' && HERO1.shirt === ATUENDOS.carmesi.pal.shirt && HERO1.pe === 'rizos' && HERO1.hair === TINTES.platino.c[0]"), t.ev('JSON.stringify({g: S.gold, l: S.look, sh: HERO1.shirt, pe: HERO1.pe})'));
+  t.ev("menuAct('look:at.indomable'); menuAct('look:at.carmesi')");
+  t.ok('Volver a usar lo que ya compraste no cobra de nuevo', t.ev("S.gold === 2000 - 820 && S.look.at === 'carmesi'"), t.ev('S.gold'));
+  t.ev("saveGame(); beginPlay(sanitize(readSave()))"); corre(5);
+  t.ok('El vestuario se guarda en la partida', t.ev("S.look.at === 'carmesi' && S.look.pe === 'rizos' && S.lookOwn['at.carmesi'] && HERO1.shirt === ATUENDOS.carmesi.pal.shirt"), t.ev('JSON.stringify(S.look)'));
+  t.ok('Las 6 poses, todos los peinados y atuendos se dibujan sin errores de frente, de lado y de espaldas', t.ev("(() => { try { for (const a in ATUENDOS) for (const p in PEINADOS) for (const d of [0, 1, 2, 3]) { heroJ(50, 50, d, 1, lookPal({ at: a, pe: p, ti: 'fuego' }, HERO1), false, 0); } for (let k = 0; k < 6; k++) { P.poseK = k; P.vicPose = k === 5 ? 1 : 0; heroJ(50, 50, 0, 0, HERO1, false, 1); } P.vicPose = 0; return true; } catch (e) { return String(e); } })()") === true, '');
+  t.ev("P.vicPose = 0; P._nb = Object.keys(S.bosses).length; S.bosses.b1 = 1"); corre(3);
+  t.ok('Al vencer a un jefe Rocco hace su pose de victoria', t.ev("P.vicPose > 0 && P.pose === 1 && heroPoseK() === 5 && nums.some(n => n.txt === '¡INDOMABLE!')"), t.ev('[P.vicPose, P.pose].join()'));
+  t.ev("delete S.bosses.b1; P.vicPose = 0; S.minions = []; S.mq = -1; giveMin('vendaval', true); spawnMin(); nums.length = 0; P.en = 100; GRITO_ON = true; input.gb = true"); corre(40);
+  t.ok('Durante la ráfaga el espíritu grita su palabra en ritmo', t.ev("nums.filter(n => n.txt === '¡DALE!').length >= 3"), t.ev("nums.map(n => n.txt).slice(0, 8).join(' ')"));
+  t.ev("input.gb = false"); corre(20); t.ev("menuAct('grito'); nums.length = 0; P.en = 100; input.gb = true"); corre(30); t.ev("input.gb = false");
+  t.ok('El grito se puede apagar en Ajustes', t.ev("!GRITO_ON && !nums.some(n => n.txt === '¡DALE!') && tabAjustes().includes('Grito de ráfaga: no')"), t.ev("nums.map(n => n.txt).slice(0, 5).join(' ')"));
+  t.ev("menuAct('grito'); S.minions = []; S.mq = -1; MIN = null"); corre(5);
+
   // ---------- zombis y el Conde Morvane ----------
   t.ok('Todos los enemigos son zombis (o bichos del Conde) y tienen su dibujo', t.ev("Object.keys(ZNOMBRES).every(k => EN[k] && EN[k].n === ZNOMBRES[k][1] && SPRX[k])"), t.ev("Object.keys(ZNOMBRES).filter(k => !EN[k] || EN[k].n !== ZNOMBRES[k][1] || !SPRX[k]).join(',')"));
   t.ok('Los jefes de caverna son lugartenientes del Conde y el jefe final es el Conde Morvane', t.ev("BOSSES.every(b => b.n === ZJEFES[b.id][1]) && FINALB.n.startsWith('Conde Morvane') && FINALB.minion === 'murcielago'"), t.ev("BOSSES.map(b => b.n).concat([FINALB.n]).join(' / ')"));

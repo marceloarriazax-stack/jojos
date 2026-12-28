@@ -238,6 +238,8 @@ ZB = open(os.path.join(D, 'src/zombis.js'), encoding='utf-8').read()
 _zs = os.path.join(D, 'sprites', 'zombis.json')
 ZSPR = open(_zs, encoding='utf-8').read() if os.path.exists(_zs) else '{}'
 a = s.index('// ================= audio 8 bits'); s = s[:a] + 'const ZOMBIS_SPR = ' + ZSPR.strip() + ';\n' + ZB.rstrip() + '\n' + s[a:]
+AT = open(os.path.join(D, 'src/atuendos.js'), encoding='utf-8').read()
+a = s.index('// ================= audio 8 bits'); s = s[:a] + AT.rstrip() + '\n' + s[a:]
 for _v, _n in [("{ n: 'Sello de Umbra', t: k < 4 ? 'Una barrera de sombra cierra", "{ n: 'Sello de Morvane', t: k < 4 ? 'Una barrera de niebla roja cierra"),
                ("'Una barrera de sombra cierra el camino al Santuario", "'Una barrera de niebla roja cierra el camino al Santuario"),
                ("'Umbra sigue aquí. Acércate al altar y enfréntalo.'", "'El Conde Morvane sigue aquí. Acércate al altar y enfréntalo.'"),

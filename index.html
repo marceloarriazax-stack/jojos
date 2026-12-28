@@ -750,10 +750,12 @@ function heroJ(x, y, dir, fr, pal, fl, pose, opt) {
     // piernas y botas blancas
     R(x - 3, y - 6 - l1, 2, 4, c('pants')); R(x + 1, y - 6 - l2, 2, 4, c('pants'));
     R(x - 4, y - 3 - l1, 3, 3, c('boots')); R(x - 4, y - 1 - l1, 3, 1, c('bootsD')); R(x + 1, y - 3 - l2, 3, 3, c('boots')); R(x + 1, y - 1 - l2, 3, 1, c('bootsD'));
-    if (pose) { R(x + 1, y - 6, 2, 4, c('pants')); R(x + 2, y - 3, 3, 3, c('boots')); R(x + 2, y - 1, 3, 1, c('bootsD')); }
+    if (pose) { const pk = heroPoseK(), ab = pk === 2 || pk === 5 ? 1 : pk === 4 ? -1 : 0; R(x + 1 + ab, y - 6, 2, 4, c('pants')); R(x + 2 + ab, y - 3, 3, 3, c('boots')); R(x + 2 + ab, y - 1, 3, 1, c('bootsD')); if (ab > 0) { R(x - 4 - ab, y - 6, 2, 4, c('pants')); R(x - 5 - ab, y - 3, 3, 3, c('boots')); } }
     // faldones del abrigo
     const wv = Math.round(Math.sin(T * 4 + x) * .6);
-    R(x - 5, yb - 5, 2, 9 + wv, coat); R(x + 3, yb - 5, 2, 9 - wv, coat); R(x - 5, yb - 5, 1, 9 + wv, coatH); R(x + 4, yb + 2, 1, 2 - wv, coatD);
+    const lg = pal.corto ? 3 : 9;
+    R(x - 5, yb - 5, 2, lg + wv, coat); R(x + 3, yb - 5, 2, lg - wv, coat); R(x - 5, yb - 5, 1, lg + wv, coatH); if (!pal.corto) R(x + 4, yb + 2, 1, 2 - wv, coatD);
+    if (pal.pat && !fl) heroPat(pal, x, yb, lg, wv);
     if (dir === 3) { R(x - 5, yb - 6, 10, 9, coat); R(x - 1, yb - 1, 2, 5, coatD); R(x - 3, yb - 6, 1, 6, coatH); R(x, yb - 5, 1, 1, gold); R(x - 1, yb - 4, 3, 1, gold); R(x - 1, yb - 3, 1, 1, gold); R(x + 1, yb - 3, 1, 1, gold); R(x - 5, yb - 1, 10, 1, c('belt')); }
     else {
       R(x - 2, yb - 6, 4, 6, inner); R(x - 2, yb - 6, 4, 1, shade(inner, .25));
@@ -766,10 +768,21 @@ function heroJ(x, y, dir, fr, pal, fl, pose, opt) {
     // brazos
     const sw = fr === 1 ? 1 : fr === 3 ? -1 : 0;
     if (pose && dir === 0) {
-      const k = (P.poseK || 0) % 2;
-      if (k) { // mano sobre la frente, la otra en la cadera
+      const k = heroPoseK();
+      if (k === 1) { // mano sobre la frente, la otra en la cadera
         R(x - 6, yb - 8, 2, 3, coat); R(x - 5, yb - 10, 3, 2, coat); R(x - 3, hy + 1, 3, 2, skin); R(x - 3, hy + 3, 3, 1, gold);
         R(x + 4, yb - 6, 2, 3, coat); R(x + 3, yb - 3, 2, 1, coat); R(x + 2, yb - 2, 1, 1, skin);
+      } else if (k === 2) { // brazos cruzados, echado hacia atrás
+        R(x - 5, yb - 5, 10, 2, coat); R(x - 5, yb - 5, 10, 1, coatH); R(x - 4, yb - 3, 8, 1, coatD); R(x - 5, yb - 4, 2, 2, skin); R(x + 3, yb - 5, 2, 2, skin);
+      } else if (k === 3) { // las dos manos enmarcando la cara, codos afuera
+        R(x - 7, yb - 9, 2, 4, coat); R(x + 5, yb - 9, 2, 4, coat); R(x - 6, hy + 2, 2, 3, coat); R(x + 4, hy + 2, 2, 3, coat);
+        R(x - 4, hy + 3, 1, 3, skin); R(x + 3, hy + 3, 1, 3, skin); R(x - 7, yb - 9, 1, 4, coatH);
+      } else if (k === 4) { // torcido de lado: un brazo cruza el pecho, el otro detrás de la cabeza
+        R(x - 5, yb - 6, 9, 2, coat); R(x + 3, yb - 7, 2, 2, skin); R(x + 4, yb - 9, 2, 4, coat); R(x + 4, hy - 1, 3, 3, coat); R(x + 3, hy, 2, 2, skin);
+      } else if (k === 5) { // victoria: puño en alto y el abrigo al viento
+        R(x + 4, yb - 10, 2, 4, coat); R(x + 5, hy - 2, 2, 6, coat); R(x + 5, hy - 5, 3, 3, skin); R(x + 5, hy - 2, 3, 1, gold);
+        R(x - 6, yb - 6, 2, 3, coat); R(x - 4, yb - 3, 2, 1, coat); R(x - 3, yb - 2, 1, 1, skin);
+        for (let i = 0; i < 3; i++) R(x - 7 - i, yb - 4 + i * 2, 1, 2, coatH);
       } else { // brazo estirado señalando, el otro en el pecho
         R(x + 4, yb - 8, 5, 2, coat); R(x + 9, yb - 9, 2, 2, skin); R(x + 8, yb - 8, 1, 1, gold);
         R(x - 6, yb - 6, 2, 3, coat); R(x - 4, yb - 4, 3, 1, coat); R(x - 1, yb - 5, 2, 2, skin);
@@ -781,23 +794,17 @@ function heroJ(x, y, dir, fr, pal, fl, pose, opt) {
     }
     // cuello alto del abrigo con insignias
     R(x - 5, yb - 10, 2, 3, coatD); R(x + 3, yb - 10, 2, 3, coatD); R(x - 6, yb - 11, 1, 2, coatD); R(x + 5, yb - 11, 1, 2, coatD);
-    if (dir === 0) { R(x - 5, yb - 9, 1, 1, gold); R(x + 4, yb - 9, 1, 1, '#ff5a8a'); R(x + 4, yb - 8, 1, 1, shade('#ff5a8a', -.3)); }
+    if (dir === 0) { const p1 = fl ? '#fff' : pal.pin1 || gold, p2 = fl ? '#fff' : pal.pin2 || '#ff5a8a'; R(x - 5, yb - 9, 1, 1, p1); R(x + 4, yb - 9, 1, 1, p2); R(x + 4, yb - 8, 1, 1, shade(p2, -.3)); }
     else R(x - 4, yb - 10, 8, 2, coatD);
     // cabeza
-    const tilt = pose ? ((P.poseK || 0) % 2 ? -1 : 1) : 0, hx = x + tilt;
+    const tilt = pose ? [1, -1, -1, 0, 2, -1][heroPoseK()] : 0, hx = x + tilt;
     if (dir === 0) {
       R(hx - 3, hy, 6, 6, skin); R(hx - 3, hy + 4, 1, 2, skinD); R(hx + 2, hy + 3, 1, 3, skinD); R(hx - 1, hy + 6, 2, 1, skinD);
       R(hx - 3, hy + 2, 2, 1, hair); R(hx + 1, hy + 2, 2, 1, hair); R(hx - 2, hy + 3, 1, 1, eye); R(hx + 1, hy + 3, 1, 1, eye);
       R(hx - 1, hy + 5, 2, 1, '#9a4a4a'); R(hx + 3, hy + 4, 1, 1, gold);
-      // copete
-      R(hx - 4, hy - 1, 8, 2, hair); R(hx - 4, hy + 1, 1, 3, hair); R(hx + 3, hy + 1, 1, 3, hair);
-      R(hx - 4, hy - 3, 9, 2, hair); R(hx - 3, hy - 4, 8, 1, hair); R(hx - 2, hy - 5, 6, 1, hair); R(hx - 1, hy - 6, 4, 1, hair); R(hx + 5, hy - 2, 1, 2, hair);
-      R(hx - 3, hy - 3, 2, 1, hairH); R(hx - 2, hy - 4, 3, 1, hairH); R(hx, hy - 5, 2, 1, hairH); R(hx + 3, hy - 2, 2, 1, shade(hair, -.3));
-      R(hx, hy + 1, 1, 2, hair); R(hx + 1, hy + 2, 1, 1, hair);
+      heroPelo(pal.pe, 0, hx, hy, hair, hairH, R);
     } else {
-      R(hx - 3, hy, 6, 6, hair); R(hx - 4, hy - 1, 8, 3, hair); R(hx - 4, hy + 2, 1, 3, hair); R(hx + 3, hy + 2, 1, 3, hair);
-      R(hx - 4, hy - 3, 9, 2, hair); R(hx - 3, hy - 4, 8, 1, hair); R(hx - 2, hy - 5, 6, 1, hair); R(hx - 1, hy - 6, 4, 1, hair);
-      R(hx - 2, hy - 4, 3, 1, hairH); R(hx, hy - 5, 2, 1, hairH); R(hx - 2, hy + 1, 4, 1, hairH);
+      R(hx - 3, hy, 6, 6, hair); heroPelo(pal.pe, 3, hx, hy, hair, hairH, R);
     }
   } else {
     const f = dir === 2 ? 1 : -1, Rf = (dx, dy, w, h, col) => R(f > 0 ? x + dx : x - dx - w, dy, w, h, col);
@@ -807,7 +814,7 @@ function heroJ(x, y, dir, fr, pal, fl, pose, opt) {
     Rf(-1 + st, y - 6, 2, 4, c('pants')); Rf(-1 + st, y - 3, 4, 3, c('boots')); Rf(-1 + st, y - 1, 4, 1, c('bootsD'));
     // faldón al viento detrás
     const wv = Math.round(Math.sin(T * 6) * 1) + (fr ? 1 : 0);
-    Rf(-5 - wv, yb - 4, 3, 8, coat); Rf(-6 - wv, yb + 1, 2, 3, coatD); Rf(-4 - wv, yb - 4, 1, 7, coatH);
+    if (pal.corto) { Rf(-4, yb - 4, 2, 4, coat); } else { Rf(-5 - wv, yb - 4, 3, 8, coat); Rf(-6 - wv, yb + 1, 2, 3, coatD); Rf(-4 - wv, yb - 4, 1, 7, coatH); }
     // torso
     Rf(-3, yb - 7, 6, 8, coat); Rf(1, yb - 6, 2, 6, inner); Rf(-3, yb - 7, 6, 1, coatH); Rf(-3, yb, 6, 1, c('belt')); Rf(1, yb, 1, 1, gold);
     Rf(1, yb - 5, 1, 1, gold); Rf(2, yb - 4, 1, 1, gold);
@@ -819,9 +826,81 @@ function heroJ(x, y, dir, fr, pal, fl, pose, opt) {
     // cabeza de perfil
     Rf(-2, hy, 5, 6, skin); Rf(3, hy + 3, 1, 1, skin); Rf(-2, hy + 5, 4, 1, skinD); Rf(1, hy + 5, 2, 1, '#9a4a4a');
     Rf(0, hy + 2, 3, 1, hair); Rf(1, hy + 3, 1, 1, eye); Rf(-1, hy + 4, 1, 1, gold);
-    Rf(-3, hy, 3, 4, hair); Rf(-3, hy + 4, 1, 2, hair);
-    Rf(-3, hy - 2, 8, 2, hair); Rf(-2, hy - 4, 9, 2, hair); Rf(0, hy - 5, 6, 1, hair); Rf(7, hy - 3, 1, 2, hair); Rf(6, hy - 1, 1, 1, hair);
-    Rf(-1, hy - 4, 3, 1, hairH); Rf(2, hy - 5, 3, 1, hairH); Rf(5, hy - 4, 2, 1, hairH); Rf(4, hy - 2, 3, 1, shade(hair, -.3));
+    heroPelo(pal.pe, 2, 0, hy, hair, hairH, Rf);
+  }
+}
+
+// pose actual: 6 poses dramáticas (0 a 5); la 5 es la de victoria
+const NPOSES = 6;
+function heroPoseK() { return P.vicPose > 0 ? 5 : ((P.poseK || 0) % 5 + 5) % 5; }
+// dibujo del abrigo: rayas, puntos o zigzag sobre los faldones y los hombros
+function heroPat(pal, x, yb, lg, wv) {
+  const c = pal.patC || shade(pal.shirt, .35);
+  for (const [px, h] of [[x - 5, lg + wv], [x + 3, lg - wv]]) for (let i = 0; i < h; i++) {
+    if (pal.pat === 'rayas' && i % 3 === 0) R(px, yb - 5 + i, 2, 1, c);
+    else if (pal.pat === 'puntos' && i % 3 === 1) R(px + (i % 2), yb - 5 + i, 1, 1, c);
+    else if (pal.pat === 'zigzag') R(px + (i % 2), yb - 5 + i, 1, 1, c);
+  }
+  if (pal.pat === 'rayas') { R(x - 5, yb - 7, 1, 2, c); R(x + 4, yb - 7, 1, 2, c); }
+  else if (pal.pat === 'puntos') { R(x - 4, yb - 7, 1, 1, c); R(x + 3, yb - 7, 1, 1, c); }
+  else if (pal.pat === 'zigzag') { R(x - 3, yb - 7, 1, 1, c); R(x - 1, yb - 6, 1, 1, c); R(x + 1, yb - 7, 1, 1, c); }
+}
+// peinados. v: 0 de frente, 2 de perfil (con Rf), 3 de espaldas. hx es el centro de la cabeza (0 en perfil, porque Rf ya lo corre)
+function heroPelo(pe, v, hx, hy, hair, hairH, Q) {
+  const hD = shade(hair, -.3);
+  if (v === 2) {
+    Q(-3, hy, 3, 4, hair); Q(-3, hy + 4, 1, 2, hair);
+    if (pe === 'punta') { Q(-3, hy - 2, 7, 2, hair); for (let i = 0; i < 4; i++) Q(-3 + i * 2, hy - 4 - (i % 2) * 2, 2, 2 + (i % 2) * 2, i % 2 ? hairH : hair); }
+    else if (pe === 'melena') { Q(-3, hy - 2, 7, 3, hair); Q(-4, hy, 3, 8, hair); Q(-3, hy - 1, 5, 1, hairH); Q(-5, hy + 6, 2, 2, hD); }
+    else if (pe === 'cresta') { Q(-2, hy - 1, 5, 1, hD); for (let i = 0; i < 5; i++) Q(-2 + i, hy - 6 + Math.abs(i - 2), 1, 5 - Math.abs(i - 2), i === 2 ? hairH : hair); }
+    else if (pe === 'rizos') { for (const [dx, dy] of [[-4, -3], [-1, -5], [2, -4], [-5, 0], [4, -2]]) { Q(dx, hy + dy, 4, 4, hair); Q(dx + 1, hy + dy, 1, 1, hairH); } }
+    else if (pe === 'coleta') { Q(-3, hy - 2, 7, 2, hair); Q(-2, hy - 3, 5, 1, hairH); Q(-6, hy - 3, 3, 2, hair); Q(-8, hy - 1, 2, 6, hair); Q(-8, hy + 4, 1, 2, hD); }
+    else if (pe === 'flequillo') { Q(-3, hy - 2, 7, 3, hair); Q(1, hy + 1, 4, 3, hair); Q(2, hy, 3, 1, hairH); }
+    else if (pe === 'trenza') { Q(-3, hy - 2, 7, 2, hair); Q(-1, hy - 3, 4, 1, hairH); for (let i = 0; i < 4; i++) Q(-4 - (i % 2), hy + 4 + i * 2, 2, 2, i % 2 ? hairH : hair); }
+    else { // copete
+      Q(-3, hy - 2, 8, 2, hair); Q(-2, hy - 4, 9, 2, hair); Q(0, hy - 5, 6, 1, hair); Q(7, hy - 3, 1, 2, hair); Q(6, hy - 1, 1, 1, hair);
+      Q(-1, hy - 4, 3, 1, hairH); Q(2, hy - 5, 3, 1, hairH); Q(5, hy - 4, 2, 1, hairH); Q(4, hy - 2, 3, 1, hD);
+    }
+    return;
+  }
+  const front = v === 0;
+  if (pe === 'punta') {
+    Q(hx - 4, hy - 1, 8, 2, hair); Q(hx - 4, hy + 1, 1, 2, hair); Q(hx + 3, hy + 1, 1, 2, hair);
+    for (let i = 0; i < 5; i++) { const h = i % 2 ? 4 : 2 + (i === 2 ? 3 : 0); Q(hx - 5 + i * 2, hy - 1 - h, 2, h, i % 2 ? hair : hairH); }
+    if (front) { Q(hx - 1, hy + 1, 2, 1, hair); }
+  } else if (pe === 'melena') {
+    Q(hx - 4, hy - 2, 8, 3, hair); Q(hx - 3, hy - 3, 6, 1, hair); Q(hx - 2, hy - 2, 4, 1, hairH);
+    Q(hx - 5, hy, 2, 8, hair); Q(hx + 3, hy, 2, 8, hair); Q(hx - 5, hy + 6, 1, 2, hD); Q(hx + 4, hy + 6, 1, 2, hD);
+    if (!front) Q(hx - 4, hy, 8, 8, hair);
+    else { Q(hx - 3, hy + 1, 2, 1, hair); }
+  } else if (pe === 'cresta') {
+    Q(hx - 3, hy, 1, 3, hD); Q(hx + 2, hy, 1, 3, hD);
+    for (let i = 0; i < 4; i++) Q(hx - 1, hy - 1 - i * 2, 2, 2, i % 2 ? hairH : hair);
+    Q(hx - 1, hy - 8, 2, 1, hairH);
+  } else if (pe === 'rizos') {
+    for (const [dx, dy] of [[-6, -2], [-4, -5], [-1, -6], [2, -5], [3, -2], [-6, 1], [3, 1]]) { Q(hx + dx, hy + dy, 4, 4, hair); Q(hx + dx + 1, hy + dy, 2, 1, hairH); }
+    if (front) Q(hx - 3, hy + 1, 6, 1, hair);
+  } else if (pe === 'coleta') {
+    Q(hx - 4, hy - 2, 8, 3, hair); Q(hx - 3, hy - 3, 6, 1, hairH); Q(hx - 4, hy + 1, 1, 2, hair); Q(hx + 3, hy + 1, 1, 2, hair);
+    const sw = Math.round(Math.sin(T * 5)); Q(hx + 3, hy - 5, 2, 3, hair); Q(hx + 5 + sw, hy - 4, 2, 7, hair); Q(hx + 5 + sw, hy + 2, 1, 2, hD);
+  } else if (pe === 'flequillo') {
+    Q(hx - 4, hy - 2, 8, 3, hair); Q(hx - 3, hy - 3, 7, 1, hairH); Q(hx + 3, hy + 1, 1, 3, hair);
+    if (front) { Q(hx - 4, hy + 1, 4, 3, hair); Q(hx - 3, hy + 1, 2, 1, hairH); Q(hx - 4, hy + 4, 2, 1, hD); } else Q(hx - 4, hy + 1, 1, 3, hair);
+  } else if (pe === 'trenza') {
+    Q(hx - 4, hy - 2, 8, 3, hair); Q(hx - 2, hy - 3, 5, 1, hairH); Q(hx - 4, hy + 1, 1, 2, hair); Q(hx + 3, hy + 1, 1, 2, hair);
+    const bx = front ? hx + 3 : hx - 1; for (let i = 0; i < 5; i++) Q(bx + (i % 2 ? 1 : 0), hy + 4 + i * 2, 2, 2, i % 2 ? hairH : hair);
+    Q(bx, hy + 14, 3, 1, shade(hair, .4));
+  } else { // copete
+    if (front) {
+      Q(hx - 4, hy - 1, 8, 2, hair); Q(hx - 4, hy + 1, 1, 3, hair); Q(hx + 3, hy + 1, 1, 3, hair);
+      Q(hx - 4, hy - 3, 9, 2, hair); Q(hx - 3, hy - 4, 8, 1, hair); Q(hx - 2, hy - 5, 6, 1, hair); Q(hx - 1, hy - 6, 4, 1, hair); Q(hx + 5, hy - 2, 1, 2, hair);
+      Q(hx - 3, hy - 3, 2, 1, hairH); Q(hx - 2, hy - 4, 3, 1, hairH); Q(hx, hy - 5, 2, 1, hairH); Q(hx + 3, hy - 2, 2, 1, hD);
+      Q(hx, hy + 1, 1, 2, hair); Q(hx + 1, hy + 2, 1, 1, hair);
+    } else {
+      Q(hx - 4, hy - 1, 8, 3, hair); Q(hx - 4, hy + 2, 1, 3, hair); Q(hx + 3, hy + 2, 1, 3, hair);
+      Q(hx - 4, hy - 3, 9, 2, hair); Q(hx - 3, hy - 4, 8, 1, hair); Q(hx - 2, hy - 5, 6, 1, hair); Q(hx - 1, hy - 6, 4, 1, hair);
+      Q(hx - 2, hy - 4, 3, 1, hairH); Q(hx, hy - 5, 2, 1, hairH); Q(hx - 2, hy + 1, 4, 1, hairH);
+    }
   }
 }
 // ================= gráficos extra: armas, mazmorras, contornos =================
@@ -4356,6 +4435,129 @@ function drawSprB(e, s) {
   const s = SPRB[e.b.kind]; if (s && drawSprB(e, s)) return;
   const fx = ZBOSSFX[e.b.kind]; if (fx && !e.b.hue) { const f0 = ctx.filter; ctx.filter = fx; try { _db(e); } finally { ctx.filter = f0 || 'none'; } return; }
   _db(e); }; }
+// ================= vestuario, poses y grito de ráfaga =================
+// Atuendos y peinados exagerados (abrigos largos, cuellos altos, colores fuertes, dibujos en la tela), todos de diseño
+// propio. Se compran en cualquier pueblo, se ven en el dibujo de Rocco y se guardan en la partida (S.look, S.lookOwn).
+const ATUENDOS = {
+  indomable: { n: 'Abrigo Indomable', precio: 0, d: 'El de siempre: violeta, cuello alto, interior rosa y cadena dorada.' },
+  carmesi: { n: 'Gabardina Carmesí', precio: 400, d: 'Roja con rayas encendidas, interior negro y adornos de plata.', pal: { shirt: '#b0203a', inner: '#1a1420', acc: '#d8dce8', pants: '#1a1a24', boots: '#ece4d4', bootsD: '#9a8e80', belt: '#2a1a1a', pat: 'rayas', patC: '#ff6a7a', pin1: '#ffffff', pin2: '#ffcf4a' } },
+  turquesa: { n: 'Levita Turquesa del Puerto', precio: 450, d: 'Turquesa con lunares claros e interior naranja, como el mar de Caelmor al atardecer.', pal: { shirt: '#168a8a', inner: '#ff8a3a', acc: '#ffcf4a', pants: '#203040', boots: '#f4e8c8', bootsD: '#a89a7a', belt: '#2a1a12', pat: 'puntos', patC: '#bff4ea', pin1: '#ff8a3a', pin2: '#ffffff' } },
+  volcan: { n: 'Chaqueta Corta Volcán', precio: 500, d: 'Corta y naranja con zigzag amarillo: nada de faldones, todo actitud.', pal: { shirt: '#d8641a', inner: '#2a1a14', acc: '#7ae0ff', pants: '#2a2430', boots: '#3a2a22', bootsD: '#1a1410', belt: '#1a1010', pat: 'zigzag', patC: '#ffd04a', corto: 1, pin1: '#7ae0ff', pin2: '#ffd04a' } },
+  jade: { n: 'Abrigo Jade Lunar', precio: 600, d: 'Verde jade con lunares de luna e interior lavanda.', pal: { shirt: '#2e7a4a', inner: '#e8d8ff', acc: '#c8a0ff', pants: '#1a2a22', boots: '#ece4d4', bootsD: '#9a8e80', belt: '#1a2a1a', pat: 'puntos', patC: '#a8f0c0', pin1: '#c8a0ff', pin2: '#ffffff' } },
+  gala: { n: 'Frac de Gala Blanco', precio: 650, d: 'Blanco de punta a punta, rayas perla, interior fucsia y botas negras.', pal: { shirt: '#ece8f4', inner: '#c81a6a', acc: '#1a1420', pants: '#eae6f2', boots: '#1a1420', bootsD: '#0a080e', belt: '#1a1420', pat: 'rayas', patC: '#b8b0d0', pin1: '#c81a6a', pin2: '#1a1420' } },
+  neon: { n: 'Gabán Rosa Neón', precio: 700, d: 'Rosa chillón con zigzag claro e interior verde lima. Imposible no mirarlo.', pal: { shirt: '#e0448a', inner: '#7af07a', acc: '#ffffff', pants: '#2a1430', boots: '#ffffff', bootsD: '#b0a8b8', belt: '#2a1430', pat: 'zigzag', patC: '#ffd0ea', pin1: '#7af07a', pin2: '#ffffff' } },
+  dorado: { n: 'Manto Dorado del Alba', precio: 900, d: 'Dorado con rayas de sol e interior granate: el atuendo de quien reencenderá la Llama.', pal: { shirt: '#d8a830', inner: '#7a1a2a', acc: '#ffffff', pants: '#3a2414', boots: '#ece4d4', bootsD: '#9a8e80', belt: '#3a2414', pat: 'rayas', patC: '#fff0a0', pin1: '#ff5a5a', pin2: '#ffffff' } },
+};
+const PEINADOS = {
+  copete: { n: 'Copete Gigante', precio: 0, d: 'El de siempre, alto y peinado hacia adelante.' },
+  punta: { n: 'Puntas de Tormenta', precio: 200, d: 'Mechones en punta hacia el cielo, como si te hubiera caído un rayo.' },
+  melena: { n: 'Melena de León', precio: 250, d: 'Pelo largo hasta los hombros, con mucho volumen arriba.' },
+  cresta: { n: 'Cresta de Gallo', precio: 250, d: 'Lados cortos y una cresta alta en el centro.' },
+  rizos: { n: 'Nube de Rizos', precio: 300, d: 'Rizos enormes y esponjosos que rebotan al caminar.' },
+  coleta: { n: 'Coleta al Viento', precio: 250, d: 'Coleta alta que se mueve con cada paso.' },
+  flequillo: { n: 'Flequillo Misterioso', precio: 200, d: 'Un mechón que tapa un ojo. Muy dramático.' },
+  trenza: { n: 'Trenza Larga', precio: 300, d: 'Una trenza que cae por encima del hombro, con la punta clara.' },
+};
+const TINTES = {
+  azul: { n: 'Negro azulado', precio: 0, c: ['#1c1a30', '#46549a'] },
+  castano: { n: 'Castaño', precio: 80, c: ['#4a2a1a', '#8a5a3a'] },
+  platino: { n: 'Platino', precio: 120, c: ['#c8c4dc', '#ffffff'] },
+  fuego: { n: 'Rojo fuego', precio: 120, c: ['#a8241a', '#ff7a3a'] },
+  menta: { n: 'Verde menta', precio: 120, c: ['#22806a', '#8af0c8'] },
+  chicle: { n: 'Rosa chicle', precio: 120, c: ['#c04a96', '#ffa0d8'] },
+  violeta: { n: 'Violeta', precio: 120, c: ['#4a2a7a', '#a07aff'] },
+};
+const LOOKS = { at: ATUENDOS, pe: PEINADOS, ti: TINTES }, LOOKDEF = { at: 'indomable', pe: 'copete', ti: 'azul' };
+const HERO_ORIG = Object.assign({}, HERO1);
+function lookSan(s) {
+  const l = s.look && typeof s.look === 'object' ? s.look : {}, o = s.lookOwn && typeof s.lookOwn === 'object' ? s.lookOwn : {};
+  s.lookOwn = {}; for (const k in o) { const [t, id] = k.split('.'); if (LOOKS[t] && LOOKS[t][id]) s.lookOwn[k] = 1; }
+  s.look = {}; for (const t in LOOKS) { const id = LOOKS[t][l[t]] && (s.lookOwn[t + '.' + l[t]] || l[t] === LOOKDEF[t]) ? l[t] : LOOKDEF[t]; s.look[t] = id; s.lookOwn[t + '.' + LOOKDEF[t]] = 1; }
+}
+XSAN.push(lookSan);
+const lookOk = () => { if (S && (!S.look || !S.lookOwn)) lookSan(S); return !!S; };
+// paleta de Rocco con un atuendo, peinado y tinte (sirve también para las vistas previas de la tienda)
+function lookPal(look, base) {
+  const p = Object.assign({}, base || HERO1), a = ATUENDOS[look.at];
+  for (const k of ['pat', 'patC', 'corto', 'pin1', 'pin2']) delete p[k];
+  if (a && a.pal) { Object.assign(p, HERO_ORIG, a.pal); p.coatH = shade(p.shirt, .22); p.coatD = shade(p.shirt, -.4); p.cape = p.coatD; }
+  const ti = TINTES[look.ti]; if (ti) { p.hair = ti.c[0]; p.hairH = ti.c[1]; }
+  p.pe = look.pe || 'copete'; return p;
+}
+function applyLook() { if (!lookOk()) return; const p = lookPal(S.look, HERO1); for (const k of ['pat', 'patC', 'corto', 'pin1', 'pin2']) delete HERO1[k]; Object.assign(HERO1, p); }
+{ const _ag = applyGearLook; applyGearLook = function () { Object.assign(HERO1, { inner: HERO_ORIG.inner, acc: HERO_ORIG.acc, pants: HERO_ORIG.pants, boots: HERO_ORIG.boots, bootsD: HERO_ORIG.bootsD, belt: HERO_ORIG.belt, hair: HERO_ORIG.hair, hairH: HERO_ORIG.hairH }); _ag(); applyLook(); }; }
+// ---------- tienda: pestaña Vestuario ----------
+const LOOKURL = {};
+function lookURL(look) {
+  const key = look.at + '|' + look.pe + '|' + look.ti; if (LOOKURL[key] !== undefined) return LOOKURL[key];
+  try { const c = mk(16, 30), old = ctx, pv = P.vicPose, pk = P.poseK; ctx = c.getContext('2d'); try { NOSH = true; P.vicPose = 0; P.poseK = 0; heroJ(8, 29, 0, 0, lookPal(look, HERO1), false, 0, { noShadow: 1 }); } finally { ctx = old; NOSH = false; P.vicPose = pv; P.poseK = pk; } LOOKURL[key] = c.toDataURL(); } catch (e) { LOOKURL[key] = ''; }
+  return LOOKURL[key];
+}
+const enPueblo = () => typeof townHere === 'function' && townHere() >= 0 && !DUN;
+function tabModa() {
+  lookOk();
+  const L = S.look, seccion = (t, titulo) => `<h3>${titulo}</h3><div class="grid">${Object.entries(LOOKS[t]).map(([id, it]) => {
+    const tengo = S.lookOwn[t + '.' + id], uso = L[t] === id, prev = Object.assign({}, L, { [t]: id });
+    const btn = uso ? '<button class="btn sec" disabled>En uso</button>' : tengo ? `<button class="btn" data-a="look:${t}.${id}">Usar</button>` : `<button class="btn" data-a="look:${t}.${id}" ${S.gold < it.precio || !enPueblo() ? 'disabled' : ''}>Comprar · ${it.precio} oro</button>`;
+    return `<div class="card${uso ? ' eq' : ''}"><div class="wname"><img class="wico big" src="${lookURL(prev)}" alt="" style="width:32px;height:60px;image-rendering:pixelated">${esc(it.n)}</div>${it.d ? `<div class="mut">${esc(it.d)}</div>` : ''}<div class="btns">${btn}</div></div>`;
+  }).join('')}</div>`;
+  return `<h2>Vestuario de Rocco</h2><p class="mut">Atuendos, peinados y tintes de diseño propio. ${enPueblo() ? 'Estás en un pueblo: puedes comprar.' : 'Para comprar tienes que estar en un pueblo; lo que ya tienes lo puedes usar en cualquier parte.'} Tienes ${S.gold} de oro.</p>
+  ${seccion('at', 'Atuendos')}${seccion('pe', 'Peinados')}${seccion('ti', 'Tintes de pelo')}`;
+}
+XTABS.push({ k: 'moda', n: 'Vestuario', f: tabModa });
+XACTS.look = v => {
+  if (!lookOk()) return;
+  const [t, id] = String(v).split('.'), it = LOOKS[t] && LOOKS[t][id]; if (!it) return;
+  if (!S.lookOwn[t + '.' + id]) {
+    if (!enPueblo()) { toast('Los atuendos se compran en un pueblo'); return; }
+    if (S.gold < it.precio) { toast('Te falta oro'); return; }
+    S.gold -= it.precio; S.lookOwn[t + '.' + id] = 1; sfx('coin'); toast('Compraste ' + it.n);
+  }
+  S.look[t] = id; applyGearLook(); sfx('mat'); P.idle = 2.7; P.poseC = 0; saveGame();
+};
+// ---------- poses: cambian solas mientras posas y hay pose de victoria al vencer a un jefe ----------
+{ const _um = updMinion; updMinion = function (dt) {
+  if (S) {
+    const nb = Object.keys(S.bosses || {}).length;
+    if (P._nb !== undefined && nb > P._nb && !P.dead) { P.vicPose = 3.2; word(P.x, P.y - 40, '¡INDOMABLE!', '#ffe14a', 1.8); ringFx(P.x, P.y - 12, '#ffe14a', 30, .45); }
+    P._nb = nb;
+  }
+  if (P.vicPose > 0) { P.vicPose -= dt; if (P.moving || P.swing || P.dead) P.vicPose = 0; }
+  _um(dt);
+  if (P.vicPose > 0) P.pose = 1;
+  if (P.poseC && !P.cpose && !P.vicPose) { P.poseT = (P.poseT || 0) + dt; if (P.poseT > 2.4) { P.poseT = 0; P.poseK = (P.poseK || 0) + 1; if (!PERF.eco) ringFx(P.x, P.y - 12, '#ffe14a', 12, .2); } } else P.poseT = 0;
+  gritoTick(dt);
+}; }
+// ---------- grito de la ráfaga: una palabra propia de cada espíritu, repetida en ritmo, con voz sintetizada ----------
+const GRITOS = {
+  eco: { w: 'HA', s: ['a'], f0: 270 }, vendaval: { w: 'DALE', s: ['a', 'e'], f0: 200 }, espina: { w: 'ZAS', s: ['a'], f0: 310 },
+  monarca: { w: 'GLORIA', s: ['o', 'i', 'a'], f0: 120 }, furia: { w: 'ARDE', s: ['a', 'e'], f0: 150 }, instante: { w: 'TIC', s: ['i'], f0: 360 },
+};
+let GRITO_ON = true; try { GRITO_ON = localStorage.getItem('destinoInd_grito') !== '0'; } catch (e) { }
+const FORM = { a: [800, 1250], e: [480, 1900], i: [320, 2300], o: [520, 920], u: [350, 800] };
+function vozSil(t, f0, v, dur, vol) {
+  const c = AU.ctx, o = c.createOscillator(), g = c.createGain(), out = c.createGain(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f0 * 1.18, t); o.frequency.exponentialRampToValueAtTime(f0 * .86, t + dur);
+  const [f1, f2] = FORM[v] || FORM.a;
+  for (const [fq, q, a] of [[f1, 5, 1.4], [f2, 8, .8]]) { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fq; bp.Q.value = q; const ga = c.createGain(); ga.gain.value = a; o.connect(bp); bp.connect(ga); ga.connect(out); }
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  out.connect(g); g.connect(AU.sg); o.start(t); o.stop(t + dur + .03);
+}
+function gritoSonido(gr, k) {
+  const c = AU.ctx; if (!c || !AU.sfx || c.state !== 'running') return; const t = c.currentTime, d = .075;
+  noise(t, .018, .12, AU.sg, 2200); // golpe de consonante
+  gr.s.forEach((v, i) => vozSil(t + i * d, gr.f0 * (k % 2 ? 1.06 : 1) * (i === gr.s.length - 1 ? .94 : 1), v, d * 1.15, .55));
+}
+function gritoTick(dt) {
+  if (!P.bar || !MIN || P.dead || !GRITO_ON) { P.gritoT = 0; P.gritoN = 0; return; }
+  const m = curMin(); if (!m) return; const gr = GRITOS[MF[m.f].type] || GRITOS.eco, per = (P.barMega ? .12 : .17) + gr.s.length * .03;
+  P.gritoT = (P.gritoT || 0) - dt; if (P.gritoT > 0) return; P.gritoT = per; P.gritoN = (P.gritoN || 0) + 1;
+  const k = P.gritoN, side = k % 2 ? 1 : -1, col = MF[m.f].pal.g;
+  word(MIN.x + side * (10 + (k % 3) * 6), MIN.y - 30 - (k % 4) * 5, '¡' + gr.w + '!', col, P.barMega ? 1.9 : 1.6);
+  gritoSonido(gr, k);
+}
+XACTS.grito = () => { GRITO_ON = !GRITO_ON; try { localStorage.setItem('destinoInd_grito', GRITO_ON ? '1' : '0'); } catch (e) { } };
+{ const _ta = tabAjustes; tabAjustes = function () { return _ta().replace(/(data-a="sfxt">[^<]*<\/button>)/, `$1<button class="btn${GRITO_ON ? '' : ' sec'}" data-a="grito">Grito de ráfaga: ${GRITO_ON ? 'sí' : 'no'}</button>`); }; }
 // ================= audio 8 bits =================
 const AU = { ctx: null, music: true, sfx: true, mg: null, sg: null, cur: null, want: null, step: 0, nextT: 0, tracks: {}, nb: null };
 const TRK = {
