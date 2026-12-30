@@ -64,8 +64,8 @@ function migrarEstilos(s) {
 XSAN.push(s => {
   if (!s.styl || typeof s.styl !== 'object') s.styl = {};
   s.styl = { aliento: s.styl.aliento ? 1 : 0, orbita: s.styl.orbita ? 1 : 0 };
-  // un estilo de cada tipo como máximo; la órbita solo si Valka ya la enseñó
-  const vistos = new Set(); s.weapons = s.weapons.filter(w => { const t = WEAP[w.id].type; if (vistos.has(t) || (t === 'orbita' && !s.styl.orbita)) return false; vistos.add(t); return true; });
+  // un Aliento como máximo; esferas puede haber varias (src/esferas.js); la órbita solo si Valka ya la enseñó
+  const vistos = new Set(); s.weapons = s.weapons.filter(w => { const t = WEAP[w.id].type; if ((vistos.has(t) && t !== 'orbita') || (t === 'orbita' && !s.styl.orbita)) return false; vistos.add(t); return true; });
   if (!s.weapons.length) s.weapons = [newWeapon('aliento0')];
   s.eq = clamp(s.eq | 0, 0, s.weapons.length - 1);
   for (const w of s.weapons) w.dur = MAXDUR[WEAP[w.id].tier];
@@ -391,7 +391,7 @@ const matCap = w => MATP[Math.min(3, node(w).tier)];
 applyMat = function (w, id) {
   const it = ITEMS[id]; if (!it || !it.mat || !S.inv[id]) return;
   const cap = TCAP[node(w).tier]; if (!Object.keys(it.mat).some(k => (w.s[k] || 0) < cap)) { toast('Ese elemento ya llegó al máximo de esta forma'); return; }
-  const libre = matCap(w) - matUsed(w); if (libre <= 0) { toast('Este estilo ya no admite más materiales en esta forma. Evoluciónalo para fundir más'); return; }
+  const libre = matCap(w) - matUsed(w); if (libre <= 0) { toast(node(w).tier >= 3 ? 'Esta forma final ya llegó a su tope de materiales. Para crecer más, sube de nivel o fusiona esferas' : 'Este estilo ya no admite más materiales en esta forma. Evoluciónalo para fundir más'); return; }
   let usa = 0; for (const k in it.mat) { const add = Math.min(it.mat[k], cap - (w.s[k] || 0), libre - usa); if (add > 0) { w.s[k] = (w.s[k] || 0) + add; usa += add; } }
   w.mt = matUsed(w) + usa;
   S.inv[id]--; if (S.inv[id] <= 0) delete S.inv[id]; sfx('mat');

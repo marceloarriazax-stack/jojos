@@ -244,7 +244,7 @@ a = s.index('// ================= audio 8 bits'); s = s[:a] + 'const ZOMBIS_SPR 
 AT = '\n'.join(open(os.path.join(D, 'src', f), encoding='utf-8').read() for f in ['atuendos.js', 'vecinos.js', 'musica.js', 'rivales.js', 'capitulos.js', 'historia.js', 'entorno.js', 'epico.js', 'combos.js', 'animacion.js'])
 # ---------- el mundo del Eclipse: cinco países (src/mundo.js y los dibujos de herramientas/mundo_sprites.py) ----------
 _ms = os.path.join(D, 'sprites', 'mundo.json')
-AT += '\nconst MUNDO_SPR = ' + (open(_ms, encoding='utf-8').read().strip() if os.path.exists(_ms) else '{}') + ';\n' + open(os.path.join(D, 'src', 'mundo.js'), encoding='utf-8').read()
+AT += '\nconst MUNDO_SPR = ' + (open(_ms, encoding='utf-8').read().strip() if os.path.exists(_ms) else '{}') + ';\n' + open(os.path.join(D, 'src', 'mundo.js'), encoding='utf-8').read() + '\n' + open(os.path.join(D, 'src', 'esferas.js'), encoding='utf-8').read()
 # números de daño: saltan grandes al salir y se desvían un poco (no en modo ahorro)
 rep("for (const n of nums) { n.y -= 22 * dt; n.life -= dt; }", "for (const n of nums) { n.y -= 22 * dt; n.x += (n.vx || 0) * dt * n.life; n.life -= dt; }")
 rep("ctx.scale(s, s); drawTxt(n.txt, 0, 0, n.col); ctx.restore(); } else drawTxt(n.txt, n.x, n.y, n.col); }",
@@ -282,6 +282,12 @@ s = s.replace("'ecosAlba_", "'destinoInd_")
 rep("PEER_PRE = 'ecosdelalba-'", "PEER_PRE = 'destinoindomable-'")
 s = s.replace('Ecos del Alba', NAME).replace("'ecos-del-alba-nv'", "'destino-indomable-nv'")
 s = re.sub(r'\bNilo\b', 'Rocco', s)
+# ---------- esferas, fusión y nivel máximo 400 (src/esferas.js) ----------
+rep("v2: 1, mt: w.mt === undefined ? undefined", "v2: 1, bola: typeof w.bola === 'string' ? w.bola : undefined, mt: w.mt === undefined ? undefined")
+rep("MLVLMAX = 40;", "MLVLMAX = 400;")
+rep("const mNeed = l => Math.floor(16 * Math.pow(l, 1.45));", "const mNeed = l => l < 40 ? Math.floor(16 * Math.pow(l, 1.45)) : Math.floor(16 * Math.pow(40, 1.45) * (.5 + (l - 40) * .0009));")
+rep("const wNeed = w => Math.floor(28 * Math.pow(w.lvl, 1.55) * (1 + .4 * node(w).tier));", "const wNeed = w => Math.floor(28 * Math.pow(Math.min(w.lvl, 25), 1.55) * (1 + .4 * node(w).tier) * (w.lvl <= 25 ? 1 : .5 + (w.lvl - 25) * .0008));")
+rep("m.st[st] = (m.st[st] | 0) + n; m.pts -= n;", "const n2 = Math.min(n, MSTMAX - (m.st[st] | 0)); if (n2 <= 0) { toast('Ese atributo ya llegó al máximo (' + MSTMAX + ')'); return; } m.st[st] = (m.st[st] | 0) + n2; m.pts -= n2;")
 # ---------- textos fijos del mundo del Eclipse ----------
 for _v, _n in [("{ n: 'Sello de Morvane', t: k < 4 ? 'Una barrera de niebla roja cierra", "{ n: 'Sello del Eclipse', t: k < 4 ? 'Una barrera de sombra negra cierra"),
                ("'Una barrera de niebla roja cierra el camino al Santuario del Alba.", "'Una barrera de sombra negra cierra el camino a la Ciudadela del Eclipse."),

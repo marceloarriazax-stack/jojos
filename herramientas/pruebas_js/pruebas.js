@@ -304,7 +304,7 @@ t.ev("enemies = []; DUN = null; boss = null; P.ang = 0; P.cd = 0; for (let i = 0
   // ---------- espíritus: despertares por camino ----------
   t.ok('Cada espíritu tiene 85 formas (4, 16 y 64 finales) con nombres distintos', t.ev("Object.keys(MF).length === 510 && GORDER.every(ty => Object.values(MF).filter(f => f.type === ty && f.tier === 3).length === 64) && new Set(Object.values(MF).map(f => f.n)).size === 510 && Object.values(MF).every(f => f.tier < 3 ? f.children.length === 4 : !f.children.length)"), t.ev("Object.keys(MF).length"));
   t.ok('Las 510 formas de espíritu se dibujan sin errores', t.ev("(() => { const c = mk(48, 48), old = ctx; ctx = c.getContext('2d'); try { for (const id in MF) { drawMinion(id, 24, 46, 1, .3, false, 0, 0, false, false); drawMinion(id, 24, 46, -1, 1.1, true, 0, 0, false, false); drawMinion(id, 24, 46, 1, 2, false, 0, 0, false, true); } return true; } catch (e) { return String(e); } finally { ctx = old; } })()") === true, '');
-  t.ev("S.minions = []; S.mq = -1; S.mq2 = -1; giveMin('eco', true); mSel = 0; addMXP(1e5, S.minions[0])");
+  t.ev("S.minions = []; S.mq = -1; S.mq2 = -1; giveMin('eco', true); mSel = 0; addMXP(1e7, S.minions[0])");
   t.ok('El espíritu ya no despierta solo: espera que elijas su camino', t.ev("S.minions[0].lvl === MLVLMAX && S.minions[0].f === 'eco0' && S.minions[0].pts === 2 * (MLVLMAX - 1)"), t.ev('JSON.stringify(S.minions[0])'));
   t.ev("espAct('msel', '0'); espAct('mawk', 'eco:a')");
   t.ok('Sin atributos suficientes no despierta', t.ev("S.minions[0].f === 'eco0'"), t.ev('S.minions[0].f'));
@@ -423,6 +423,18 @@ t.ev("enemies = []; DUN = null; boss = null; P.ang = 0; P.cd = 0; for (let i = 0
   for (let z = 1; z <= 5; z++) { t.ev(`DUN = { z: ${z}, fl: 1, key: false, ret: [P.x, P.y], elite: false }; buildFloor(); enemies = []`); corre(20); }
   t.ev('exitDungeon && exitDungeon(); DUN = null; dropDunChunks()'); corre(10);
   sinErrores('Las cinco cavernas con su tema se dibujan sin errores');
+
+  // ---------- esferas: el tornero, la fusión y el nivel 400 ----------
+  t.ev("(() => { S.styl.orbita = 1; if (!hasSty('orbita')) S.weapons.push(newWeapon('orbita0')); S.gold = 5000; const n = npcs.find(q => q.id === 'bram') || (ponerTornero(), npcs.find(q => q.id === 'bram')); globalThis.__nOrb = S.weapons.filter(esOrbita).length; comprarEsfera('brasa'); comprarEsfera('tormenta'); })()"); cierra();
+  t.ok('El tornero de Wexmoor vende esferas con su poder', t.ev("npcs.some(q => q.id === 'bram') && S.weapons.filter(esOrbita).length === __nOrb + 2 && S.weapons.some(w => w.bola === 'brasa' && w.s.f === 25) && S.gold === 5000 - 900 - 1600"), t.ev("S.weapons.map(w => w.id + ':' + w.bola).join() + ' oro ' + S.gold"));
+  t.ev("(() => { const a = S.weapons.findIndex(w => w.bola === 'brasa'), b = S.weapons.findIndex(w => w.bola === 'tormenta'); S.weapons[a].lvl = 8; S.weapons[b].lvl = 6; S.weapons[b].s.f = 10; menuW = a; globalThis.__pm = S.weapons[a].pm; fusionarEsferas(a, b); })()");
+  t.ok('Fusionar suma lo más alto y la mitad de lo más bajo, y la otra esfera desaparece', t.ev("(() => { const a = S.weapons.find(w => w.bola === 'brasa'); return a && !S.weapons.some(w => w.bola === 'tormenta') && a.lvl === Math.min(TMAXL[node(a).tier], 11) && a.s.f === 30 && a.s.r === 15 && a.s.v === 15 && a.pm === __pm + (a.lvl - 8); })()"), t.ev("JSON.stringify(S.weapons.find(w => w.bola === 'brasa'))"));
+  t.ev("(() => { const i = S.weapons.findIndex(w => w.bola === 'brasa'); S.eq = i; menuW = i; openMenu && openMenu('armas'); })()"); corre(5); t.ev("closeMenu && closeMenu()");
+  t.ev("(() => { const i = S.weapons.findIndex(w => w.bola === 'brasa'); S.eq = i; input.atk = true; })()"); corre(3); t.ev('input.atk = false'); corre(40);
+  sinErrores('Las esferas se lanzan con su poder y el menú de fusión se dibuja sin errores');
+  t.ev('saveGame(); beginPlay(sanitize(readSave()))'); corre(10);
+  t.ok('Las esferas extra y su poder se guardan y vuelven a cargar', t.ev("S.weapons.filter(esOrbita).length >= 2 && S.weapons.some(w => w.bola === 'brasa' && w.s.f === 30)"), t.ev("S.weapons.map(w => w.id + ':' + w.bola).join()"));
+  t.ok('Los estilos en su forma final y los espíritus llegan a nivel 400', t.ev("TMAXL[3] === 400 && MLVLMAX === 400 && wNeed({ lvl: 300, id: 'orbita' + pathIdx([1, 1, 1]) }) > wNeed({ lvl: 25, id: 'orbita' + pathIdx([1, 1, 1]) }) * .6 && mNeed(400) < mNeed(39)"), '');
 
   // ---------- guardar y volver a cargar ----------
   t.ev('exitDungeon && exitDungeon(); boss = null;'); corre(30); t.ev('saveGame()');
