@@ -204,3 +204,17 @@ Las aldeas se ubican solas al armar el mundo (`ALDEAS` en src/mundo.js): lejos d
 Historia nueva: Leandro Valente, el padre de Rocco, desapareció en Egipto hace diez años. La Orden del Eclipse caza a los portadores de espíritu y su líder, Nadir, el Sol Negro, quiere apagar el sol. Los jefes son los Heraldos de la Orden; el Embalsamador revela que el Sol Negro lleva el cuerpo del padre de Rocco.
 
 Los enemigos (los Eclipsados) y los jefes tienen dibujos nuevos: `python3 herramientas/mundo_sprites.py` los dibuja en `sprites/mundo/` y escribe `sprites/mundo.json`, que build.py mete en el juego. Los nombres nuevos también quedan en la planilla. Los ids no cambiaron, así que el balance es el mismo.
+
+## Esferas y fusiones (src/esferas.js)
+
+Bram el tornero de esferas, en Wexmoor, vende tres esferas para la Órbita de Acero: **Brasa** (fuego 25, pega 15% más fuerte), **Escarcha** (hielo 25, más grande y gira más) y **Tormenta** (rayo 15 y viento 15, más rápida). En Menú, Estilos se fusionan dos esferas: la que mejoras se queda con lo más alto de las dos más la mitad de lo más bajo (nivel y cada elemento), hasta los topes de su forma. Si las dos son distintas, nace una esfera nueva con su propio dibujo y poder:
+
+- **Bola de Hierro + Brasa = Esfera Fragua:** hierro con brasas, pega 25% más fuerte y explota en llamas al final del vuelo.
+- **Bola de Hierro + Escarcha = Esfera Glaciar:** más grande, gira más y congela un instante a quien toca.
+- **Bola de Hierro + Tormenta = Esfera Imán:** arrastra a los enemigos hacia su camino.
+- **Brasa + Escarcha = Esfera Vapor:** mitad roja y mitad azul; cada golpe suelta vapor que vuelve a pegar.
+- **Brasa + Tormenta = Esfera Fulgor:** cada golpe salta como rayo a dos enemigos cercanos.
+- **Escarcha + Tormenta = Esfera Ventisca:** rebota a otro enemigo, deja lentos a los que toca y se lanza más seguido.
+- **Dos esferas fusionadas distintas = Esfera Corona Solar:** un eclipse de oro que arrastra, explota y salta como rayo.
+
+Una esfera fusionada con una básica sigue siendo la fusionada. Estilos en su forma final y espíritus llegan a nivel 400.
