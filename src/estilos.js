@@ -30,7 +30,7 @@ function ramaTxt(n) {
   if (v) out.push(`golpeas ${pc(7 * v)} más seguido y tus golpes rápidos pegan ${pc(10 * v)} más`);
   if (a) out.push(`tus golpes cargados (${n.type === 'aliento' ? 'Puño del Alba y patada giratoria' : 'la esfera girando'}) pegan ${pc(25 * a)} más`);
   if (r) out.push(`${n.type === 'aliento' ? '+' + Math.round(3 * r) + ' px de alcance en los puños' : '+' + Math.round(15 * r) + ' px de alcance para la esfera'} y ${pc(12 * r)} más daño a enemigos lejanos`);
-  if (c) out.push(`${pc(5 * c)} más probabilidad de crítico y críticos ${pc(30 * c)} más fuertes`);
+  if (c) out.push(`${pc(5 * c)} más probabilidad de crítico y críticos ${pc(25 * c)} más fuertes`);
   return out;
 }
 function tierTxt(n) {
@@ -85,7 +85,7 @@ wearW = function (w) { if (w && WEAP[w.id]) w.dur = MAXDUR[WEAP[w.id].tier]; };
   if (ba && big >= 2) mult *= 1 + .25 * ba;
   if (br && dist(P.x, P.y, e.x, e.y) > 22) mult *= 1 + .12 * br;
   const c0 = wt.crit, crit = fc || rnd() < (c0 || .08) + gearStat('crit') / 100 + (w.s.cri || 0) * .003 + .05 * bc;
-  if (crit) mult *= 1 + (w.s.cri || 0) * .004 + .3 * bc;
+  if (crit) mult *= 1 + (w.s.cri || 0) * .0025 + .25 * bc;
   const h0 = e.hp; wt.crit = -1; try { _he(e, w, ang, mult, noFx, crit, kbm, big); } finally { wt.crit = c0; }
   if (e.hp < h0 && tp === 'aliento' && alOn() && !noFx && !w.tmp) P.al = Math.min(100, (P.al || 0) + WTYPES.aliento.alGolpe);
 }; }
@@ -137,14 +137,16 @@ function updBall(dt) {
   B.t += dt; B.rot += dt * (B.ph === 'giro' ? 40 : 22);
   B.trail.unshift([B.x, B.y]); if (B.trail.length > 6) B.trail.pop();
   if (B.ph === 'ida') {
-    const p = Math.min(1, B.t / B.ida), k = 1 - (1 - p) * (1 - p), d = B.R * k;
-    const nx = B.x0 + Math.cos(B.a) * d, ny = B.y0 + Math.sin(B.a) * d * .9;
+    const p = Math.min(1, B.t / B.ida), k = 1 - (1 - p) * (1 - p), d = B.R * k, cv = (B.curva || 0) * Math.sin(p * Math.PI);
+    const nx = B.x0 + Math.cos(B.a) * d - Math.sin(B.a) * cv, ny = B.y0 + (Math.sin(B.a) * d + Math.cos(B.a) * cv) * .9;
     const tx = Math.floor(nx / 16), ty = Math.floor((ny + 8) / 16), g = inb(tx, ty) ? G[idx(tx, ty)] : 0;
     if (solidT(tx, ty) && g !== 4 && g !== 12 && O[idx(tx, ty)] !== 21 && O[idx(tx, ty)] !== 26) { B.ph = 'vuelta'; B.t = 0; B.hit = new Set(); B.v = 120; sfx('block'); burst(B.x, B.y, '#c8d0d8', 6, 50); }
     else { B.x = nx; B.y = ny; }
-    if (B.ph === 'ida' && p >= 1) { if (B.chg) { B.ph = 'giro'; B.t = 0; sfx('magic'); ringFx(B.x, B.y, '#e6edf3', 14, .3); } else { B.ph = 'vuelta'; B.t = 0; B.hit = new Set(); B.v = 60; } }
+    if (B.ph === 'ida' && p >= 1 && B.choque) orbChoque(B);
+    if (B.ph === 'ida' && p >= 1) { if (B.chg || B.remolino) { B.ph = 'giro'; B.t = 0; sfx('magic'); ringFx(B.x, B.y, '#e6edf3', 14, .3); } else { B.ph = 'vuelta'; B.t = 0; B.hit = new Set(); B.v = 60; } }
   } else if (B.ph === 'giro') {
-    B.tick -= dt; if (B.tick <= 0) { B.tick = .13; B.hit = new Set(); if (!PERF.eco) for (let i = 0; i < 3; i++) { const a = rnd() * TAU; parts.push({ x: B.x + Math.cos(a) * 6, y: B.y + Math.sin(a) * 6, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, life: .2, max: .2, col: rnd() < .5 ? '#ffffff' : B.col, sz: 1, g: 0 }); } }
+    if (B.remolino) orbArrastra(B, dt);
+    B.tick -= dt; if (B.tick <= 0) { B.tick = B.tickT || .13; B.hit = new Set(); if (!PERF.eco) for (let i = 0; i < 3; i++) { const a = rnd() * TAU; parts.push({ x: B.x + Math.cos(a) * 6, y: B.y + Math.sin(a) * 6, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, life: .2, max: .2, col: rnd() < .5 ? '#ffffff' : B.col, sz: 1, g: 0 }); } }
     if (B.t >= B.giro) { B.ph = 'vuelta'; B.t = 0; B.hit = new Set(); B.v = 80; }
   } else {
     B.v = Math.min(430 * B.vm, B.v + dt * 900 * B.vm); const tx = P.x, ty = P.y - 8, dd = dist(B.x, B.y, tx, ty);
@@ -155,7 +157,7 @@ function updBall(dt) {
   const rr = B.r + (B.ph === 'giro' ? 6 : 0), all = boss ? enemies.concat([boss]) : enemies;
   for (const e of all) {
     if (e.hp <= 0 || e.dead || B.hit.has(e)) continue;
-    if (dist(B.x, B.y, e.x, e.y - e.r * .8 - (e.z || 0)) < rr + e.r) { B.hit.add(e); bolaGolpe(e, B.ph === 'giro' ? .42 : B.ph === 'vuelta' ? .8 : 1, B.ph === 'giro' ? 0 : B.big); if (B.ph !== 'giro') hitStop(.02); }
+    if (dist(B.x, B.y, e.x, e.y - e.r * .8 - (e.z || 0)) < rr + e.r) { B.hit.add(e); bolaGolpe(e, B.ph === 'giro' ? (B.gm || .42) : B.ph === 'vuelta' ? .8 : 1, B.ph === 'giro' ? 0 : B.big); if (B.ph !== 'giro') hitStop(.02); if (B.ph === 'ida' && B.rebotes > 0 && orbRebota(B, e)) break; }
   }
   // deshace los disparos enemigos que toca
   for (const p of projs) if (p.owner === 'e' && p.life > 0 && dist(p.x, p.y, B.x, B.y) < rr + p.r + 2) { p.life = 0; burst(p.x, p.y, '#e6edf3', 4, 40); }
@@ -185,6 +187,7 @@ function cambiarEstilo() {
   toast(ESTN[n.type] + ' · ' + n.name);
 }
 function updEstilos(dt) {
+  P.apunta = Math.max(0, (P.apunta || 0) - dt);
   if (!S) return;
   if (S.styMig) { const n = S.styMig; S.styMig = 0; setTimeout(() => toast('Rocco dejó atrás sus ' + (n > 1 ? n + ' armas' : 'armas') + ': ahora pelea con el Aliento del Alba, con la misma forma y nivel. Valka, en Alba, enseña la Órbita de Acero', 'evo'), 1500); }
   if (input.sx) { input.sx = false; if (!paused && !P.dead) cambiarEstilo(); }
@@ -230,7 +233,7 @@ function drawBola(x, y, r, rot, col, big) {
   const n = WEAP[w.id]; if (!n) return;
   if (n.type !== 'aliento' && n.type !== 'orbita') { _dh(w, x, y, Q); return; }
   const dir = Q.dir, hx = dir === 0 ? x + 4 : dir === 3 ? x - 4 : dir === 1 ? x - 2 : x + 2, hy = y - 7 - ((Q.fr === 1 || Q.fr === 3) ? 1 : 0);
-  if (n.type === 'aliento') { R(hx - 1, hy - 1, 3, 3, '#f4ead8'); R(hx - 1, hy, 3, 1, wColor(w) === '#e6edf3' ? '#d8a860' : wColor(w)); if (Q === P && alK() > .6 && (T * 6 | 0) % 2) R(hx, hy - 2, 1, 1, '#ffe9a0'); return; }
+  if (n.type === 'aliento') { if (apunta(Q)) return; R(hx - 1, hy - 1, 3, 3, '#f2d0a6'); R(hx - 1, hy - 1, 3, 1, '#ffe8cc'); R(hx + 1, hy - 1, 1, 3, '#c8946a'); R(hx - 1, hy + 1, 3, 1, wColor(w) === '#e6edf3' ? '#d8a860' : wColor(w)); if (Q === P && alK() > .6 && (T * 6 | 0) % 2) R(hx, hy - 2, 1, 1, '#ffe9a0'); return; }
   if (Q === P && BALL) return;
   drawBola(hx, hy - 1, 3, T * 2, wColor(w), false);
 }; }
@@ -244,12 +247,88 @@ function drawBola(x, y, r, rot, col, big) {
     ctx.globalAlpha = 1; R(cx + Math.cos(aEnd) * rad - 2, cy + Math.sin(aEnd) * rad * .8 - 2, 4, 3, '#ece4d4'); return;
   }
   const big = sw.alba ? 1 : 0, ext = 3 + (9 + big * 5) * Math.sin(Math.min(1, p * 1.6) * Math.PI / 2) * (p > .7 ? (1 - p) / .3 : 1), ca = Math.cos(sw.ang), sa = Math.sin(sw.ang);
+  // izquierdo y derecho salen de hombros distintos; el gancho entra en curva desde abajo y sube
+  if (sw.mano) { const lado = sw.mano * (Math.cos(sw.ang) < 0 ? -1 : 1), ab = sw.gancho ? (1 - Math.min(1, p * 1.6)) : 1; cx += -sa * lado * 2.5 * (sw.gancho ? 1 + 2 * ab : 1); cy += ca * lado * 2 * (sw.gancho ? 1 + 2 * ab : 1) + (sw.gancho ? 4 * ab - 3 * Math.sin(p * Math.PI) : 0); }
   const fx = cx + ca * ext, fy = cy + sa * ext * .85, s = 4 + big * 3;
+  if (sw.gancho && p < .8) { ctx.globalAlpha = .55 * (1 - p); for (let i = 0; i < 9; i++) { const t = i / 8, aa = sw.ang + (sw.mano || 1) * (1 - t) * 1.3; R(cx + Math.cos(aa) * (6 + ext * t) , cy + Math.sin(aa) * (5 + ext * t) * .85 + 3 * (1 - t), 2, 1, i > 6 ? '#ffffff' : '#ffe9a0'); } ctx.globalAlpha = 1; }
   ctx.globalAlpha = .6 * (1 - p); for (let k = 0; k < 4; k++) { const o = (k - 1.5) * 2; R(fx - ca * (6 + k * 3) - sa * o, fy - sa * (6 + k * 3) + ca * o, 2, 1, big ? '#ffe9a0' : '#ffffff'); } ctx.globalAlpha = 1;
   if (big) { ctx.globalAlpha = .35 * (1 - p); pell(fx, fy, 10, 9, '#ffe9a0'); ctx.globalAlpha = 1; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + T * 4; R(fx + Math.cos(a) * (9 + p * 8), fy + Math.sin(a) * (8 + p * 6), 1, 1, '#fff6d8'); } }
-  for (let r = 1; r < ext - 1; r++) R(cx + ca * r - (sa > .5 ? 1 : 0), cy + sa * r * .85, 2, 2, '#5c3c88'); // brazo
-  R(fx - s / 2, fy - s / 2, s, s, '#f4ead8'); R(fx - s / 2, fy - s / 2, s, 1, '#ffffff'); R(fx - s / 2, fy + s / 2 - 1, s, 1, '#c8a880'); R(fx - s / 2, fy - 1, s, 1, big ? '#ffd27a' : wrap);
+  // brazo con la manga del atuendo y un puño de verdad (nudillos, pulgar y venda)
+  const man = HERO1.shirt || '#5c3c88';
+  for (let r = 1; r < ext - 1; r++) { R(cx + ca * r - 1, cy + sa * r * .85 - 1, 3, 3, man); R(cx + ca * r - 1, cy + sa * r * .85 - 1, 3, 1, shade(man, .25)); }
+  const pk = Math.sin(Math.min(1, p * 1.6) * Math.PI / 2) * (p > .7 ? (1 - p) / .3 : 1), esc = big ? 1.6 : sw.gancho ? 1.45 : 1.2;
+  if (pk > .35) { // el puño enorme de aliento que se proyecta hacia adelante
+    ctx.globalAlpha = .4 * pk; drawPuno(fx + ca * (6 + 10 * pk), fy + sa * (5 + 8 * pk), sw.ang, esc * 1.15, big ? '#ffd27a' : wrap, auraCol(w)); ctx.globalAlpha = 1; // mismo alcance, puño más chico
+    if (p > .3 && p < .7) for (let i = 0; i < 6; i++) { const a = sw.ang + (i - 2.5) * .45, r0 = 10 + 8 * pk; R(fx + Math.cos(a) * r0, fy + Math.sin(a) * r0 * .85, 2, 1, i % 2 ? '#ffffff' : '#ffe9a0'); R(fx + Math.cos(a) * (r0 + 3), fy + Math.sin(a) * (r0 + 3) * .85, 1, 1, '#ffffff'); }
+  }
+  const au = auraAl({ swing: sw }), ac = auraCol(w); if (au) { llamas(fx, fy + 4, au * .8, ac, 10); ctx.globalAlpha = (.26 + Math.sin(T * 25) * .06) * au; drawPuno(fx, fy, sw.ang, esc + .5, ac, ac); ctx.globalAlpha = 1; } // el aura también envuelve el puño
+  drawPuno(fx, fy, sw.ang, esc, big ? '#ffd27a' : wrap);
+  if (au) { ctx.globalAlpha = .18 * au; drawPuno(fx, fy, sw.ang, esc, ac, ac); ctx.globalAlpha = 1; }
 }; }
+// aura del Aliento: cuando Rocco golpea, todo su cuerpo y el puño brillan del color de los elementos del Aliento
+// (el más fuerte; si hay dos o más parejos, se alternan). Sin elementos, dorado.
+function auraCol(w) { // fusiona los colores de los elementos en uno, según la fuerza de cada uno
+  const v = ELS.map(k => [k, (w && w.s && w.s[k]) || 0]).filter(a => a[1] > 0);
+  if (!v.length) return '#ffd23a';
+  let r = 0, g = 0, b = 0, t = 0; for (const [k, n] of v) { const c = parseInt(ELC[k].slice(1), 16); r += (c >> 16) * n; g += (c >> 8 & 255) * n; b += (c & 255) * n; t += n; }
+  return '#' + [r, g, b].map(q => Math.round(q / t).toString(16).padStart(2, '0')).join('');
+}
+function aclara(c, f) { const n = parseInt(c.slice(1), 16); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(q => Math.round(q + (255 - q) * f).toString(16).padStart(2, '0')).join(''); }
+// llamas que suben alrededor del cuerpo: lenguas que se mueven, base de color y puntas más claras, todo translúcido
+function llamas(x, y, k, col, alto) {
+  const ga = ctx.globalAlpha, pun = aclara(col, .55);
+  for (let dx = -8; dx <= 8; dx++) {
+    const e = Math.abs(dx) / 8, fl = Math.sin(T * 13 + dx * 1.7) * 3 + Math.sin(T * 21 - dx * 0.9) * 2 + Math.sin(T * 7 + dx * 3.1) * 1.5;
+    if (Math.sin(T * 9 + dx * 2.3) > .8) continue; // huecos entre lenguas que van cambiando
+    const base = y + 1, top = Math.round(y - alto + e * e * 12 - 3 - fl), h = base - top; if (h < 3) continue;
+    const mid = Math.round(top + h * .4);
+    ctx.globalAlpha = ga * .24 * k; R(x + dx, mid, 1, base - mid, col);
+    ctx.globalAlpha = ga * .2 * k; R(x + dx, top, 1, mid - top, pun);
+    if (((T * 16 | 0) + dx) % 5 === 0) { ctx.globalAlpha = ga * .3 * k; R(x + dx, top - 2 - ((T * 40 + dx * 7) % 4 | 0), 1, 1, pun); } // chispa que se desprende
+  }
+  ctx.globalAlpha = ga;
+}
+function auraAl(Q) { const sw = Q && Q.swing; if (!sw || sw.type !== 'aliento') return 0; const p = sw.t / sw.dur; return Math.max(0, 1 - p * .6); }
+function auraAliento(Q, x, y) {
+  const k = auraAl(Q); if (!k) return; const ga = ctx.globalAlpha, fr = golpeFr(Q), col = auraCol(Q === P ? W() : Q.w);
+  llamas(x, y, k, col, 24);
+  ctx.globalAlpha = ga * .3 * k; // contorno suave del cuerpo
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1]]) heroJ(x + dx, y + dy, Q.dir, fr, HERO1, false, 0, { noShadow: 1, tint: col });
+  ctx.globalAlpha = ga;
+  if (!PERF.eco && Q === P && rnd() < .6) parts.push({ x: x + (rnd() - .5) * 14, y: y - 4 - rnd() * 18, vx: (rnd() - .5) * 8, vy: -35 - rnd() * 25, life: .4, max: .4, col: rnd() < .6 ? col : aclara(col, .6), sz: 1, g: 0 });
+}
+// puño con el mismo diseño que la vista previa de la cadena del Aliento (Marcelo lo pidió así):
+// bloque de piel de 5×5 con brillo a la derecha, sombra abajo a la izquierda y la venda detrás. Mira a la derecha.
+const PUNOC = {};
+function punoImg(venda, aura) {
+  const k = venda + '|' + (aura || ''); if (PUNOC[k]) return PUNOC[k];
+  const c = mk(6, 5), g = c.getContext('2d'), F = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const sk = aura || '#f2d0a6', skH = aura ? '#ffffff' : '#ffe8cc', skD = aura ? shade(aura, -.25) : '#c8946a';
+  F(0, 0, 1, 5, aura ? shade(aura, -.1) : venda); // venda
+  F(1, 0, 5, 5, sk); F(5, 0, 1, 5, skH); F(1, 3, 3, 1, skD); // puño, brillo y sombra
+  return PUNOC[k] = c;
+}
+function drawPuno(x, y, ang, esc, venda, aura) {
+  const im = punoImg(venda || '#d8a860', aura), izq = Math.cos(ang) < -.01, a0 = izq ? Math.PI - ang : ang, a = Math.round(a0 / (Math.PI / 4)) * (Math.PI / 4), e = esc / 1.2;
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(Math.round(x), Math.round(y)); if (izq) ctx.scale(-1, 1); ctx.rotate(a); ctx.scale(e, e); ctx.drawImage(im, -3, -2); ctx.restore();
+}
+// postura del golpe: Rocco se adelanta un poco y abre las piernas
+function golpeK(Q) { const sw = Q.swing; if (!sw || sw.type !== 'aliento' || sw.spin) return 0; const p = sw.t / sw.dur; return Math.sin(Math.min(1, p * 1.6) * Math.PI / 2) * (p > .7 ? (1 - p) / .3 : 1); }
+const golpeDX = Q => Math.round(Math.cos(Q.swing ? Q.swing.ang : 0) * 2 * golpeK(Q));
+const golpeFr = Q => golpeK(Q) > .2 ? 1 : apunta(Q) ? 0 : Q.fr;
+// mientras el espíritu ataca (Ráfaga o Técnica), Rocco lo dirige señalando con el índice hacia donde pega
+const apunta = Q => Q === P && !Q.swing && !Q.dead && ((P.bar > 0) || (P.apunta || 0) > 0);
+function apuntaEsp(Q, x, y) {
+  if (!apunta(Q)) return;
+  const a = P.ang, ca = Math.cos(a), sa = Math.sin(a), man = HERO1.shirt || '#5c3c88', piel = HERO1.skin || '#f0c4a0';
+  const sx = x + (ca >= 0 ? 3 : -4), sy = y - 15 - ((Q.fr === 1 || Q.fr === 3) ? 1 : 0);
+  for (let r = 0; r < 7; r++) { R(sx + ca * r, sy + sa * r * .8, 2, 2, man); if (r % 2 === 0) R(sx + ca * r, sy + sa * r * .8, 2, 1, shade(man, .25)); }
+  const hx = sx + ca * 7, hy = sy + sa * 7 * .8; R(hx - 1, hy - 1, 3, 3, piel); R(hx - 1, hy + 1, 3, 1, shade(piel, -.25)); // mano cerrada
+  for (let r = 2; r < 6; r++) R(hx + ca * r, hy + sa * r * .8, 1, 1, piel); // índice estirado
+  R(hx + ca * 6, hy + sa * 6 * .8, 1, 1, '#ffe8cc');
+  if ((T * 8 | 0) % 2) R(hx + ca * 9, hy + sa * 9 * .8, 1, 1, '#ffe14a'); // destello en la punta
+}
+{ const _gs = gSpecial; gSpecial = function (m) { P.apunta = .9; _gs(m); }; }
 // colores de cada forma: el primer atributo del camino da el color principal, el último el de acento
 function estCols(n) { const p = TPL[n.i].path; if (!p.length) return ['#c8ccd2', '#e6edf3']; return [shade(RAMAC[RAMAS[p[0]]], -.15), RAMAC[RAMAS[p[p.length - 1]]]]; }
 { const _ws = wSprite; wSprite = function (id) {
@@ -289,7 +368,7 @@ tabArmas = function () {
   <h3>Repartir puntos en ${esc(ESTN[node(w).type])} · ${w.pm} PM disponibles</h3>
   <p class="mut">Cada punto de mejora suma ${PMSTAT} al atributo que elijas, hasta ${TCAP[node(w).tier]} en esta forma. Las evoluciones piden estos atributos.</p>
   <div class="mats">${RAMAS.map(k => `<div class="mat"><span><span class="dot" style="background:${RAMAC[k]}"></span>${STN[k]} ${w.s[k] || 0}<br><span class="mut">${esc(ATRD[k])}</span></span><button class="btn" data-a="pt:${k}" ${w.pm < 1 || (w.s[k] || 0) >= TCAP[node(w).tier] ? 'disabled' : ''}>+${PMSTAT}</button></div>`).join('')}</div>
-  <h3>Fundir materiales en ${esc(ESTN[node(w).type])}</h3><p class="mut">Los materiales suman elementos (fuego, hielo, rayo, viento, luz): dan efectos y daño elemental, y no gastan puntos.</p>
+  <h3>Fundir materiales en ${esc(ESTN[node(w).type])} · ${Math.min(matUsed(w), matCap(w))}/${matCap(w)}</h3><p class="mut">Los materiales suman elementos (fuego, hielo, rayo, viento, luz) o ataque, y no gastan puntos. Cada forma admite hasta ${matCap(w)} puntos de material en total; al evolucionar el estilo caben más.</p>
   ${mats.length ? `<div class="mats">${mats.map(k => `<div class="mat"><span><span class="dot" style="background:${matCol(ITEMS[k].mat)}"></span>${esc(ITEMS[k].n)} ×${S.inv[k]}<br><span class="mut">${matDesc(ITEMS[k].mat)}</span></span><button class="btn" data-a="mat:${k}">Fundir</button></div>`).join('')}</div>` : '<p class="mut">No tienes materiales. Los sueltan algunos enemigos, salen de cofres y de mazmorras, y Tobin vende los básicos.</p>'}
   <h3>Evoluciones posibles de ${esc(node(w).name)}</h3><div class="grid">${evoBox(w)}</div>`;
 };
@@ -304,10 +383,17 @@ const ATRD = { vel: 'Golpeas más seguido, la esfera vuela más rápido y respir
 XACTS.pt = k => { const w = S.weapons[menuW]; if (!w || !RAMAS.includes(k) || w.pm < 1) return; const cap = TCAP[node(w).tier]; if ((w.s[k] || 0) >= cap) { toast('Ese atributo ya llegó al máximo de esta forma'); return; }
   const before = evoReady(w).length; w.s[k] = Math.min(cap, (w.s[k] || 0) + PMSTAT); w.pm--; sfx('mat');
   if (evoReady(w).length > before) toast('¡' + node(w).name + ' ya puede evolucionar! Mira el Árbol', 'evo'); };
+// tope de materiales: cada estilo admite una cantidad total de puntos de material (elementos y piedras de afilar)
+// según su forma, para que el oro no se convierta en daño sin límite. Sube al evolucionar.
+const MATP = [15, 30, 50, 75];
+const matUsed = w => { if (w.mt === undefined) w.mt = ELS.reduce((a, k) => a + (w.s[k] || 0), 0); return w.mt; };
+const matCap = w => MATP[Math.min(3, node(w).tier)];
 applyMat = function (w, id) {
   const it = ITEMS[id]; if (!it || !it.mat || !S.inv[id]) return;
   const cap = TCAP[node(w).tier]; if (!Object.keys(it.mat).some(k => (w.s[k] || 0) < cap)) { toast('Ese elemento ya llegó al máximo de esta forma'); return; }
-  for (const k in it.mat) w.s[k] = Math.min(cap, (w.s[k] || 0) + it.mat[k]);
+  const libre = matCap(w) - matUsed(w); if (libre <= 0) { toast('Este estilo ya no admite más materiales en esta forma. Evoluciónalo para fundir más'); return; }
+  let usa = 0; for (const k in it.mat) { const add = Math.min(it.mat[k], cap - (w.s[k] || 0), libre - usa); if (add > 0) { w.s[k] = (w.s[k] || 0) + add; usa += add; } }
+  w.mt = matUsed(w) + usa;
   S.inv[id]--; if (S.inv[id] <= 0) delete S.inv[id]; sfx('mat');
 };
 statRows = function (w) {

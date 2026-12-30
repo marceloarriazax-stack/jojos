@@ -143,6 +143,7 @@ def migrar(ruta=datos.PLANILLA):
     del código) y actualiza el Léeme. No toca las demás hojas. Devuelve True si cambió algo."""
     wb = openpyxl.load_workbook(ruta)
     cambio = _zombis(wb)
+    cambio = _mundo(wb) or cambio
     if 'Estilos' in wb.sheetnames:
         if cambio: wb.save(ruta)
         return cambio
@@ -169,6 +170,22 @@ def _zombis(wb):
         for r in range(2, w.max_row + 1):
             k = str(w.cell(r, ci).value or '').strip()
             if k in viejos and w.cell(r, cn).value == viejos[k]: w.cell(r, cn).value = nuevos[k]; cambio = True
+    return cambio
+
+
+def _mundo(wb):
+    """El mundo del Eclipse: los enemigos tienen la forma de cada país y los jefes son los Heraldos del Sol Negro.
+    Cambia los nombres que siguen siendo de antes (zombis u originales); un nombre que escribiste se respeta."""
+    import zombis, mundo_sprites as ms
+    cambio = False
+    for hoja, viejos, nuevos in (('Enemigos', (zombis.NOMBRES_VIEJOS, zombis.NOMBRES), ms.NOMBRES), ('Jefes', (zombis.JEFES_VIEJOS, zombis.JEFES), ms.JEFES)):
+        if hoja not in wb.sheetnames: continue
+        w = wb[hoja]; enc = [str(c.value or '').strip() for c in w[1]]
+        if 'id' not in enc or 'Nombre' not in enc: continue
+        ci, cn = enc.index('id') + 1, enc.index('Nombre') + 1
+        for r in range(2, w.max_row + 1):
+            k = str(w.cell(r, ci).value or '').strip()
+            if k in nuevos and any(w.cell(r, cn).value == v.get(k) for v in viejos): w.cell(r, cn).value = nuevos[k]; cambio = True
     return cambio
 
 

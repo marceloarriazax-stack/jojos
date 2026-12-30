@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadena del Aliento, vista previa</title>
+<meta name="claude:search" content="Vista previa animada de una cadena de cuatro golpes cuerpo a cuerpo para un juego de rol en pixel art: jab, directo pesado, codazo giratorio y un remate donde el espíritu guardián suelta una ráfaga corta antes del gancho final. Botones para ver cada golpe o la cadena completa, sobre pasto oscuro con un zombi de práctica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1a14;--panel:#16261c;--ink:#eef4ee;--mut:#a9bcae;--acc:#ffd84a;--al:#ffe9a0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:0 auto;padding:18px 16px 40px}
+h1{font:700 clamp(28px,6vw,44px)/1.05 'Space Grotesk',sans-serif;margin:6px 0 6px}
+p.sub{color:var(--mut);margin:0 0 14px}
+.stage{background:#0a120d;border:3px solid #000;border-radius:10px;box-shadow:0 0 0 2px #2a4030;overflow:hidden}
+canvas{display:block;width:100%;image-rendering:pixelated;aspect-ratio:16/9}
+.cap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--panel);font:600 15px 'Space Grotesk',sans-serif}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}
+button{min-height:44px;font:600 15px Inter,sans-serif;color:var(--ink);background:#1f3527;border:2px solid #2f5a3d;border-radius:8px;cursor:pointer;padding:8px 10px}
+button.on{background:var(--acc);color:#1a1408;border-color:#000}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+ol{padding-left:22px;margin:6px 0 0}
+li{margin:0 0 10px}
+li b{color:var(--al)}
+.nota{color:var(--mut);font-size:14px;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Nueva cadena del Aliento</h1>
+<p class="sub">Así se verían los cuatro golpes de Rocco. Todavía no están en el juego.</p>
+<div class="stage"><canvas id="cv" width="320" height="180"></canvas>
+<div class="cap"><span id="nom">Cadena completa</span><span id="dano"></span></div></div>
+<div class="btns" id="btns"></div>
+<ol>
+<li><b>Jab:</b> golpe corto y seco con la izquierda. Sale muy rápido. Daño ×0,8.</li>
+<li><b>Directo pesado:</b> con la derecha, más lento, y empuja al zombi hacia atrás. Daño ×1,15.</li>
+<li><b>Codazo giratorio:</b> Rocco gira y mete el codo, y el zombi queda aturdido medio segundo. Daño ×1.</li>
+<li><b>Remate:</b> Rocco se planta y señala; su espíritu suelta una ráfaga corta de puños (6 golpes del espíritu) y Rocco cierra con un gancho que lanza al zombi. Daño ×1,55 el gancho.</li>
+</ol>
+<p class="nota">Los números de daño son una propuesta: al aplicarlo los reviso con el simulador para que los jefes no queden más fáciles. Los dibujos son una maqueta simple del juego. Si encadenas Ráfaga o Técnica justo después del remate, se sigue enlazando con el espíritu como ahora.</p>
+</main>
+<script>
+{
+const cv = document.getElementById('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+const W = 320, H = 180, TAU = Math.PI * 2;
+const MOV = [
+  { k: 'cadena', n: 'Cadena completa', d: '' },
+  { k: 'jab', n: '1. Jab', d: 'Daño ×0,8 · muy rápido' },
+  { k: 'directo', n: '2. Directo pesado', d: 'Daño ×1,15 · empuja' },
+  { k: 'codazo', n: '3. Codazo giratorio', d: 'Daño ×1 · aturde' },
+  { k: 'remate', n: '4. Remate', d: 'Ráfaga del espíritu + gancho ×1,55' },
+];
+let modo = 'cadena';
+const btns = document.getElementById('btns');
+btns.innerHTML = MOV.map(m => `<button data-k="${m.k}" class="${m.k === modo ? 'on' : ''}">${m.n}</button>`).join('');
+btns.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; modo = b.dataset.k; actual = null; for (const x of btns.children) x.classList.toggle('on', x === b); });
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const el = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), Math.max(.5, rx), Math.max(.5, ry), 0, 0, TAU); g.fill(); };
+const suelo = document.createElement('canvas'); suelo.width = W; suelo.height = H; { const s = suelo.getContext('2d'); s.fillStyle = '#2d5a32'; s.fillRect(0, 0, W, H); let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 700; i++) { s.fillStyle = rnd() < .5 ? '#376b3a' : '#26502b'; s.fillRect(rnd() * W | 0, rnd() * H | 0, 2, 1); }
+  for (let i = 0; i < 40; i++) { s.fillStyle = rnd() < .5 ? '#e8e0a0' : '#ff9ab0'; s.fillRect(rnd() * W | 0, rnd() * H | 0, 1, 1); } s.fillStyle = '#1c3a20'; s.fillRect(0, 0, W, 14); }
+// puño dibujado (mirando a la derecha)
+function puno(x, y, s, col) { s = s || 1; R(x - 2 * s, y - 2 * s, 5 * s, 5 * s, col || '#f2d0a6'); R(x + 2 * s, y - 2 * s, 1 * s, 5 * s, '#ffe8cc'); R(x - 2 * s, y + 1 * s, 3 * s, 1 * s, '#c8946a'); R(x - 3 * s, y - 2 * s, 1 * s, 5 * s, '#d8a860'); }
+// héroe propio: abrigo morado, pelo oscuro, bufanda clara. pose: brazo extendido (ext, dy, mano), giro, señala
+function heroe(x, y, o, t) {
+  el(x, y, 6, 2, 'rgba(0,0,0,.35)');
+  const b = o.planta ? 1 : Math.round(Math.sin(t * 6) * .6), lean = o.lean || 0, f = o.giro ? -1 : 1;
+  R(x - 4, y - 7, 3, 7, '#2a2238'); R(x + 1, y - 7, 3, 7, '#2a2238'); if (o.planta) { R(x - 6, y - 3, 3, 3, '#2a2238'); R(x + 3, y - 3, 3, 3, '#2a2238'); }
+  const X = x + lean;
+  R(X - 5, y - 17 + b, 10, 11, '#5c3c88'); R(X - 5, y - 17 + b, 10, 2, '#7a58aa'); R(X - 1, y - 16 + b, 2, 9, '#ffd84a');
+  R(X - 4, y - 24 + b, 8, 7, '#f2d0a6'); R(X - 5, y - 27 + b, 10, 4, '#1e1428'); R(X + (f > 0 ? 3 : -6), y - 25 + b, 3, 3, '#1e1428'); R(X + (f > 0 ? 1 : -2), y - 21 + b, 1, 1, '#1e1428');
+  R(X - 6, y - 18 + b, 12, 2, '#e8f0ff'); R(X - 9 - (o.bufanda || 0), y - 18 + b + Math.round(Math.sin(t * 9)), 4, 2, '#e8f0ff');
+  if (o.ext !== undefined) { const L = o.ext, oy = o.mano < 0 ? -2 : 1, ay = o.dy || 0;
+    for (let r = 0; r < L; r++) R(X + 3 + r, y - 14 + b + oy + ay * r / Math.max(1, L), 3, 2, '#5c3c88');
+    puno(X + 4 + L, y - 14 + b + oy + ay, o.grande ? 1.3 : 1); }
+  else if (o.codo) { R(X + 4, y - 15 + b, 7, 3, '#5c3c88'); R(X + 10, y - 16 + b, 3, 4, '#4a2c70'); }
+  else if (o.senala) { for (let r = 0; r < 9; r++) R(X + 4 + r, y - 16 + b, 3, 2, '#5c3c88'); R(X + 13, y - 17 + b, 3, 3, '#f2d0a6'); R(X + 16, y - 17 + b, 3, 1, '#f2d0a6'); }
+  else { R(X + 5, y - 14 + b, 2, 5, '#5c3c88'); R(X - 7, y - 14 + b, 2, 5, '#5c3c88'); }
+}
+// espíritu propio (Eco Pálido de maqueta): silueta clara y translúcida que flota
+function espiritu(x, y, t, a, punos) {
+  g.globalAlpha = a; const f = Math.round(Math.sin(t * 3) * 1.5);
+  el(x, y - 18 + f, 9, 13, '#9fe6ff'); g.globalAlpha = a * .9; el(x, y - 18 + f, 7, 11, '#e8f6ff');
+  R(x - 4, y - 32 + f, 8, 7, '#e8f6ff'); R(x - 2, y - 30 + f, 2, 1, '#2a6a9a'); R(x + 1, y - 30 + f, 2, 1, '#2a6a9a');
+  R(x - 5, y - 35 + f, 10, 3, '#9fe6ff'); g.globalAlpha = 1;
+  if (punos) for (const p of punos) { g.globalAlpha = a * p.v; puno(p.x, p.y, 1, '#e8f6ff'); for (let k = 1; k < 4; k++) R(p.x - 3 - k * 3, p.y, 2, 1, '#ffffff'); }
+  g.globalAlpha = 1;
+}
+function zombi(z, t) {
+  if (z.fuera) return;
+  const x = z.x, y = z.y - (z.alto || 0), fl = z.flash > 0, c = v => fl ? '#ffffff' : v, bob = Math.round(Math.sin(t * 4) * .7);
+  el(z.x, z.y, 6, 2, 'rgba(0,0,0,.35)');
+  g.save(); g.translate(x, y); g.rotate(z.rot || 0); g.translate(-x, -y);
+  R(x - 3, y - 6, 2, 6, c('#3a3a2a')); R(x + 1, y - 6, 2, 6, c('#3a3a2a'));
+  R(x - 5, y - 16 + bob, 10, 10, c('#5a7a4a')); R(x - 5, y - 16 + bob, 10, 2, c('#7a9a5a'));
+  R(x - 4, y - 23 + bob, 8, 7, c('#8ab07a')); R(x - 3, y - 21 + bob, 1, 2, '#300'); R(x, y - 21 + bob, 1, 2, '#300'); R(x - 2, y - 18 + bob, 3, 1, '#2a1010');
+  R(x - 8, y - 15 + bob, 3, 2, c('#8ab07a')); R(x + 5, y - 15 + bob, 3, 2, c('#8ab07a'));
+  g.restore();
+  if (z.aturdido > 0) for (let i = 0; i < 3; i++) { const a = t * 6 + i * TAU / 3; R(x + Math.cos(a) * 7, y - 27 + Math.sin(a) * 2, 2, 2, '#ffe14a'); }
+}
+const chispas = [], textos = [];
+function chispa(x, y, n, col, v) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = (v || 50) * (.5 + Math.random()); chispas.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: .35, col }); } }
+function texto(x, y, s, col, big) { textos.push({ x, y, s, col, l: .9, big }); }
+function lineas(x, y) { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; chispas.push({ x: x + Math.cos(a) * 6, y: y + Math.sin(a) * 6, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, l: .15, col: '#ffffff' }); } }
+function dibujaFx(dt) {
+  for (let i = chispas.length - 1; i >= 0; i--) { const c = chispas[i]; c.l -= dt; if (c.l <= 0) { chispas.splice(i, 1); continue; } c.x += c.vx * dt; c.y += c.vy * dt; g.globalAlpha = Math.min(1, c.l * 3); R(c.x, c.y, 1, 1, c.col); } g.globalAlpha = 1;
+  g.textAlign = 'center'; for (let i = textos.length - 1; i >= 0; i--) { const q = textos[i]; q.l -= dt; q.y -= 12 * dt; if (q.l <= 0) { textos.splice(i, 1); continue; } g.font = `700 ${q.big ? 12 : 9}px monospace`; g.globalAlpha = Math.min(1, q.l * 2); g.fillStyle = '#000'; g.fillText(q.s, q.x + 1, q.y + 1); g.fillStyle = q.col; g.fillText(q.s, q.x, q.y); } g.globalAlpha = 1;
+}
+const ease = k => 1 - (1 - k) * (1 - k), pico = (t, a, b) => t < a || t > b ? 0 : Math.sin((t - a) / (b - a) * Math.PI);
+const HX = 120, HY = 118, ZX0 = 150; let hx = HX;
+// cada golpe: dibuja la pose de Rocco y mueve al zombi; dur en segundos
+const ESC = {
+  jab: { dur: .9, f(t, z) { const k = pico(t, .05, .3); if (t > .17 && !z.g1) { z.g1 = 1; z.flash = .1; z.x += 3; chispa(z.x - 4, HY - 15, 6, '#ffffff'); lineas(z.x - 4, HY - 15); texto(z.x, HY - 34, '¡JAB!', '#ffe9a0'); }
+    return { ext: 3 + 9 * k, mano: -1, lean: Math.round(2 * k) }; } },
+  directo: { dur: 1.2, f(t, z) { const k = pico(t, .12, .55); if (t > .32 && !z.g1) { z.g1 = 1; z.flash = .14; z.vx = 70; chispa(z.x - 4, HY - 14, 12, '#ffe9a0', 70); lineas(z.x - 4, HY - 14); texto(z.x, HY - 34, '¡DIRECTO!', '#ffd84a'); }
+    if (z.vx) { z.x += z.vx / 60; z.vx *= .9; if (z.vx < 2) z.vx = 0; }
+    return { ext: 3 + 14 * k, mano: 1, lean: Math.round(3 * k), grande: 1, bufanda: Math.round(3 * k) }; } },
+  codazo: { dur: 1.3, f(t, z) { const giro = t > .12 && t < .32; if (t > .3 && !z.g1) { z.g1 = 1; z.flash = .12; z.aturdido = .7; z.x += 4; chispa(z.x - 4, HY - 16, 10, '#ffffff', 60); lineas(z.x - 4, HY - 16); texto(z.x, HY - 36, '¡CODAZO!', '#ffd84a'); }
+    if (t > .12 && t < .5) { g.globalAlpha = .4 * pico(t, .12, .5); for (let a = -1; a <= 1.2; a += .12) R(hx + Math.cos(a) * 14, HY - 15 + Math.sin(a) * 6, 1, 1, '#ffffff'); g.globalAlpha = 1; }
+    return giro ? { giro: 1, lean: -1 } : t >= .32 && t < .7 ? { codo: 1, lean: 2 } : {}; } },
+  remate: { dur: 2.6, f(t, z, T) {
+    // se planta y señala; el espíritu sale detrás, lanza 6 puños; Rocco cierra con gancho
+    const r = {};
+    if (t < .35) { r.planta = 1; r.senala = t > .1; }
+    else if (t < 1.45) { r.planta = 1; r.senala = 1; }
+    const ea = t < .3 ? t / .3 : t < 1.6 ? 1 : Math.max(0, 1 - (t - 1.6) / .3);
+    const ex = hx + 14 + ease(Math.min(1, t / .3)) * 4;
+    if (ea > 0) { const pun = []; if (t > .35 && t < 1.45) { for (let i = 0; i < 4; i++) { const ph = (t * 9 + i * .25) % 1; pun.push({ x: ex + 6 + ph * 10, y: HY - 22 + (i - 1.5) * 3.5, v: 1 - ph * .5 }); }
+        const n = Math.floor((t - .35) / (1.1 / 6)); if (n !== z.ult && n < 6) { z.ult = n; z.flash = .06; z.x += 1.2; chispa(z.x - 5, HY - 16 + (n % 3 - 1) * 4, 4, '#e8f6ff', 50); if (n === 0) texto(z.x, HY - 38, '¡TA-TA-TA!', '#9fe6ff'); } }
+      espiritu(ex, HY - 2, T, .75 * ea, pun); }
+    if (t > 1.45 && t < 2.1) { const k = pico(t, 1.45, 2.0); r.ext = 3 + 8 * k; r.dy = -8 * k; r.mano = 1; r.grande = 1; r.lean = 2;
+      if (t > 1.62 && !z.g1) { z.g1 = 1; z.flash = .2; z.vy = -120; z.vx = 40; chispa(z.x, HY - 20, 18, '#ffd84a', 90); lineas(z.x, HY - 20); texto(z.x, HY - 40, '¡REMATE!', '#ffd84a', 1); } }
+    if (z.vy !== undefined) { z.alto = Math.max(0, (z.alto || 0) - z.vy / 60); z.vy += 300 / 60; z.x += z.vx / 60; z.rot = (z.rot || 0) + .15; if (z.alto <= 0 && z.vy > 0) { z.vy = undefined; z.rot = 1.4; z.vx = 0; chispa(z.x, HY, 8, '#8a7a6a', 40); } }
+    return r;
+  } },
+};
+const ORDEN = ['jab', 'directo', 'codazo', 'remate'];
+let actual = null, z = null, tEsc = 0, ultimo = performance.now(), paso = 0;
+const nomEl = document.getElementById('nom'), danoEl = document.getElementById('dano');
+function empezar(k) { if (k === 'jab' || modo !== 'cadena') hx = HX; actual = k; tEsc = 0; if (modo !== 'cadena' || k === 'jab' || !z || k === 'jab') z = { x: ZX0, y: HY }; else { z.g1 = 0; z.vx = 0; } if (modo !== 'cadena') z = { x: ZX0, y: HY }; const m = MOV.find(x => x.k === k); nomEl.textContent = m.n; danoEl.textContent = m.d; }
+function cuadro(ahora) {
+  const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora;
+  const quiero = modo === 'cadena' ? ORDEN[paso % 4] : modo;
+  if (actual !== quiero) empezar(quiero);
+  tEsc += dt;
+  const fin = ESC[actual].dur + (modo === 'cadena' && actual !== 'remate' ? .05 : .7);
+  if (tEsc > fin) { if (modo === 'cadena') paso++; actual = null; requestAnimationFrame(cuadro); return; }
+  const T = ahora / 1000;
+  g.drawImage(suelo, 0, 0);
+  if (!z.alto && z.vy === undefined) hx += (z.x - 30 - hx) * Math.min(1, dt * 6);
+  if (z.flash > 0) z.flash -= dt; if (z.aturdido > 0) z.aturdido -= dt;
+  const pose = tEsc <= ESC[actual].dur ? ESC[actual].f(tEsc, z, T) : {};
+  if (z.y >= HY) { zombi(z, T); heroe(hx, HY, pose, T); } else { heroe(hx, HY, pose, T); zombi(z, T); }
+  dibujaFx(dt);
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+}
+</script>
+</body>
+</html>

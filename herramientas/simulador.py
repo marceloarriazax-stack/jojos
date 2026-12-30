@@ -23,23 +23,29 @@ import datos
 # ---------------- supuestos: cómo llega Rocco a cada jefe ----------------
 # arma: estilo de lucha (aliento u orbita), su ataque (w.s.atq) y su forma (0 a 4), puntos de elemento sumados; armadura y anillo;
 # espíritu: el más nuevo que tiene y su nivel; pociones y elixires que lleva.
-PERFILES = [
-    dict(arma='aliento', forma=0, atq=20, elem=6, armadura='tunica', anillo=None, espiritu='eco', mlvl=9, pociones=4, elixires=0),
-    dict(arma='aliento', forma=1, atq=30, elem=15, armadura='jubon', anillo='cobre', espiritu='vendaval', mlvl=10, pociones=5, elixires=0),
-    dict(arma='aliento', forma=2, atq=40, elem=24, armadura='cota', anillo='cobre', espiritu='espina', mlvl=11, pociones=6, elixires=1),
-    dict(arma='aliento', forma=2, atq=52, elem=40, armadura='coraza', anillo='brasa', espiritu='monarca', mlvl=12, pociones=6, elixires=1),
-    dict(arma='aliento', forma=3, atq=64, elem=55, armadura='vigia', anillo='brasa', espiritu='furia', mlvl=13, pociones=6, elixires=2),
-    dict(arma='aliento', forma=3, atq=72, elem=65, armadura='egida', anillo='vientos', espiritu='instante', mlvl=14, pociones=8, elixires=2),  # Umbra, jefe final
+PERFILES = [  # forma = escalón del estilo (0 a 3); pm = puntos de mejora del estilo puestos en ataque (+3 cada uno);
+    # mlvl = nivel del espíritu más nuevo (llega a nivel 1 y sube con lo que matas); mpts = sus puntos de atributo en ataque.
+    # Medido en diciembre de 2026 con la experiencia real de estilos y espíritus (ver README, Balance).
+    dict(arma='aliento', forma=0, atq=20, pm=3, elem=6, armadura='tunica', anillo=None, espiritu='eco', mlvl=5, mpts=8, rivales=1, cartas=[], pociones=4, elixires=0),
+    dict(arma='aliento', forma=1, atq=30, pm=8, elem=15, armadura='jubon', anillo='cobre', espiritu='vendaval', mlvl=8, mpts=14, rivales=2, cartas=['z1'], pociones=5, elixires=0),
+    dict(arma='aliento', forma=2, atq=40, pm=14, elem=24, armadura='cota', anillo='cobre', espiritu='espina', mlvl=11, mpts=20, rivales=3, cartas=['z1', 'z2'], pociones=6, elixires=1),
+    dict(arma='aliento', forma=2, atq=52, pm=19, elem=40, armadura='coraza', anillo='brasa', espiritu='monarca', mlvl=13, mpts=24, rivales=4, cartas=['z1', 'z2', 'z3'], pociones=6, elixires=1),
+    dict(arma='aliento', forma=3, atq=64, pm=28, elem=55, armadura='vigia', anillo='brasa', espiritu='furia', mlvl=17, mpts=32, rivales=5, cartas=['z1', 'z2', 'z3', 'z4'], pociones=6, elixires=2),
+    dict(arma='aliento', forma=3, atq=72, pm=31, elem=65, armadura='egida', anillo='vientos', espiritu='instante', mlvl=18, mpts=34, rivales=5, cartas=['z1', 'z2', 'z3', 'z4', 'z5', 'rivales'], pociones=8, elixires=2),  # Conde Morvane, jefe final
 ]
 # tipos de jugador: cuánto tiempo está cerca para pegar, cuántos golpes recibe (1 = lo normal),
 # si usa bien la ráfaga y si posa antes de la técnica
 # "cerca" se mide contra un jugador automático que persigue al jefe sin esquivar nunca (1 = igual a él).
 JUGADORES = {
-    'novato': dict(cerca=.45, recibe=1.45, rafaga=.5, pose=False, reaccion=1.5),
-    'promedio': dict(cerca=.65, recibe=1.0, rafaga=.75, pose=False, reaccion=.6),
-    'experto': dict(cerca=.9, recibe=.55, rafaga=.95, pose=True, reaccion=.2),
+    'novato': dict(cerca=.45, recibe=1.45, rafaga=.5, pose=False, reaccion=1.5, enlace=.15),
+    'promedio': dict(cerca=.65, recibe=1.0, rafaga=.75, pose=False, reaccion=.6, enlace=.45),
+    'experto': dict(cerca=.9, recibe=.55, rafaga=.95, pose=True, reaccion=.2, enlace=.85),
 }
-BOT = dict(cerca=1, recibe=1e-6, rafaga=.95, pose=False, reaccion=.05)
+BOT = dict(cerca=1, recibe=1e-6, rafaga=.95, pose=False, reaccion=.05, enlace=.9)
+# cadena del Aliento (src/combos.js): izquierdo, derecho, izquierdo y gancho; enlace = Ráfaga o Técnica justo tras el gancho
+# cadena nueva (Marcelo la aprobó en vista previa): jab ×0,8 y 30% más rápido, directo ×1,15, codazo ×1 (aturde),
+# remate: el espíritu suelta 6 puños ×0,35 durante 0,6 s y luego el gancho ×1,55
+CADENA_M = [.8, 1.15, 1, 1.55]; ENLACE = dict(seg=3, mul=1.25); REMATE = dict(seg=.6, golpes=6, mult=.35)
 # calibración contra el juego real (python3 herramientas/simulador.py --calibrar): cuánto le cuesta
 # a ese jugador automático pegarle a cada jefe (los que saltan, vuelan o embisten se escapan más)
 CALIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'calibracion.json')
@@ -59,8 +65,17 @@ METAS_JEFE = dict(gana=(.68, .86), experto_min=.9, duracion=[(40, 70), (50, 85),
 METAS_ENEMIGO = dict(golpes=(2, 9), aguanta=(3, 14))  # golpes de arma para matarlo; golpes suyos que aguanta Rocco
 
 
+# lecciones de los rivales con espíritu (src/rivales.js), en orden de zona: se suman como equipo
+LECCIONES = [('spd', 6), ('regen', 1), ('def', 6), ('mdmg', 10), ('atk', 6)]
+# bonos de las colecciones de cartas completas (src/epico.js)
+CARTAS = dict(z1=('hp', 10), z2=('def', 4), z3=('atk', 4), z4=('mdmg', 6), z5=('hp', 15), jefes=('xp', 8), rivales=('crit', 3))
+# fusión con el espíritu (src/epico.js): 7 s, +30% de daño, 25% menos daño recibido; la barra se llena golpeando y recibiendo golpes
+FUSION = dict(seg=7, dano=30, recibe=.75, por_golpe=1.2, por_herida=4)
+
+
 def stat_equipo(d, p, k):
-    v = 0
+    v = sum(val for st, val in LECCIONES[:p.get('rivales', 0)] if st == k)
+    v += sum(CARTAS[c][1] for c in p.get('cartas', []) if CARTAS[c][0] == k)
     for g in (p['armadura'], p['anillo']):
         if g: v += d['GEAR'][g]['st'].get(k, 0)
     return v
@@ -74,7 +89,8 @@ class Rocco:
         self.defensa = 1 + (nivel - 1) * .8 + stat_equipo(d, p, 'def')
         self.atk_pct = stat_equipo(d, p, 'atk') + self.fil * 4
         wt = d['WTYPES'][p['arma']]; self.wt = wt
-        self.golpe = (2 + nivel + p['atq']) * wt['mul'] + p['elem'] * .5 * .6 * wt['mul']
+        atq = min(d['TCAP'][p.get('forma', 1)], p['atq'] + 3 * p.get('pm', 0)); elem = min(p['elem'], MATP[min(3, p.get('forma', 1))])
+        self.golpe = (2 + nivel + atq) * wt['mul'] + elem * .5 * .6 * wt['mul']
         # Aliento del Alba: con la barra a medio llenar en promedio (60%) pega más y recibe menos daño.
         # La Órbita de Acero pega a la ida y a la vuelta, pero cada lanzamiento tarda más.
         forma = p.get('forma', 1)
@@ -84,10 +100,13 @@ class Rocco:
         self.critico = (wt.get('crit') or .08) + stat_equipo(d, p, 'crit') / 100
 
 
-def dmg_espiritu(d, tipo, mlvl):
+MATP = [15, 30, 50, 75]  # tope de puntos de material por forma del estilo (igual que en el juego)
+
+
+def dmg_espiritu(d, tipo, mlvl, mpts=0):
     g = d['G']; tier = 3 if mlvl >= g.get('nivel_supremo', 35) else 2 if mlvl >= g['nivel_pleno'] else 1 if mlvl >= g['nivel_despertado'] else 0
     mul = [1, g['mult_despertado'], g['mult_pleno'], g.get('mult_supremo', 2.3)][tier]
-    return (3 + mlvl * .9) * d['MT'][tipo]['dmg'] * mul * g['danio_espiritus'], tier
+    return (3 + mlvl * .9) * d['MT'][tipo]['dmg'] * mul * (1 + mpts * .008) * g['danio_espiritus'], tier
 
 
 def mult_elem(aff, el):
@@ -99,19 +118,24 @@ def mult_elem(aff, el):
 def pelea_jefe(d, b, p, j, nivel, rng):
     """Una pelea contra el jefe b. Devuelve (ganó, segundos, pociones usadas, vida final %)."""
     R = Rocco(d, nivel, p); G = d['G']
+    # el elemento fundido se elige según la debilidad del jefe (en el juego: elemento × debilidad × 0,6)
+    el_jefe = max((b.get('aff') or {}).values() or [1]); R.golpe += min(p['elem'], MATP[min(3, p.get('forma', 1))]) * max(0, el_jefe - .5) * .6 * R.wt['mul']
     hpmax = round(b['hp'] * 1.9 * G['vida_jefes']); hp = hpmax; A = b['atk'] * 1.25 * G['ataque_jefes']
-    mt = d['MT'][p['espiritu']]; md, tier = dmg_espiritu(d, p['espiritu'], p['mlvl']); em = mult_elem(b['aff'], mt['el'])
+    mt = d['MT'][p['espiritu']]; md, tier = dmg_espiritu(d, p['espiritu'], p['mlvl'], p.get('mpts', 0)); md *= 1 + stat_equipo(d, p, 'mdmg') / 100; em = mult_elem(b['aff'], mt['el'])
     vida = R.vida; pots, elix = p['pociones'], p['elixires']; usadas = 0; potcd = 0; inv = 0
     t = 0; dt = .05; fase = 1; invul = 0; gmax = 80; guard = 80; broken = 0; dazed = 0; frozen = 0; gT = 0
     pt = 2.2; pat = None; pdur = 0; pi = 0; furia = False
     atk_cd = 0; combo = 0; en = 100; bar = 0; barT = 0; barN = 0; mega = False; auto = 1
     sp = 0; shield = 0; thorn = 0; thT = 0; quemar = 0; esbirros = 0.0; pb = 0
     s_cd = mt['sp']['cd'] * (1 - .05 * tier); s_k = mt['sp']['k']; reparto = {'arma': 0, 'esp': 0}
+    enlT = 0; fus = 0; fusT = 0; base_atk = 1 + R.atk_pct / 100; fus_mul = (base_atk + FUSION['dano'] / 100) / base_atk
 
     def golpe_a_jefe(dano, gd, de='esp'):
-        nonlocal hp, guard, broken, dazed, gT, pb, vida
+        nonlocal hp, guard, broken, dazed, gT, pb, vida, fus
         if invul > 0 or hp <= 0: return
         gT = 2.5
+        if fusT > 0: dano *= fus_mul
+        else: fus = min(100, fus + FUSION['por_golpe'])
         if broken > 0: dano *= 1.5
         else:
             guard -= gd
@@ -122,7 +146,7 @@ def pelea_jefe(d, b, p, j, nivel, rng):
 
     def esp(mult, gd, chance):
         if rng.random() < chance:
-            dd = golpe_a_jefe(md * mult * em * (1.7 if rng.random() < .08 else 1), gd)
+            dd = golpe_a_jefe(md * mult * em * (1.7 if rng.random() < .08 else 1) * (ENLACE['mul'] if enlT > 0 else 1), gd)
             if dd and mt['el'] == 'l': vida_cura(dd * .05)
             if dd and mt['el'] == 'f': quemar_on(dd)
 
@@ -135,9 +159,11 @@ def pelea_jefe(d, b, p, j, nivel, rng):
         quemar = max(quemar, dd * .12)
 
     def recibir(m, n=1):
-        nonlocal vida, inv
+        nonlocal vida, inv, fus
         for _ in range(n):
             dd = max(1, round(A * R.def_al * m * rng.uniform(.9, 1.1) - R.defensa * .45))
+            if fusT > 0: dd = max(1, round(dd * FUSION['recibe']))
+            else: fus = min(100, fus + FUSION['por_herida'])
             if shield > 0: dd = max(1, round(dd * .6))
             vida -= dd
             if vida <= 0: return
@@ -145,7 +171,8 @@ def pelea_jefe(d, b, p, j, nivel, rng):
     cerca = min(.98, j['cerca'] * .98 * MOVILIDAD.get(b['id'], MOVILIDAD.get('b5', 1) if b['id'] == 'b6' else 1)); cerca_r = min(.95, cerca * 1.25)
     while t < 600:
         t += dt
-        potcd -= dt; invul -= dt; shield -= dt; sp -= dt; atk_cd -= dt; auto -= dt
+        potcd -= dt; invul -= dt; shield -= dt; sp -= dt; atk_cd -= dt; auto -= dt; fusT -= dt; enlT -= dt
+        if fus >= 100 and fusT <= 0 and rng.random() < dt / j['reaccion']: fus = 0; fusT = FUSION['seg']  # el jugador toca Fusión
         if broken > 0:
             broken -= dt
             if broken <= 0: broken = 0; gmax = round(80 * (1 + .3 * (fase - 1))); guard = gmax; gT = 1
@@ -158,13 +185,20 @@ def pelea_jefe(d, b, p, j, nivel, rng):
         if atk_cd <= 0:
             atk_cd = R.wt['cd'] * (2.2 if R.wt.get('ball') else 1.4)  # en el juego, entre combo y combo pasa un poco más que la espera; la esfera además tiene que volver
             if rng.random() < cerca:
-                combo = combo % 3 + 1; m = 1.45 if combo == 3 else 1
+                if p['arma'] == 'aliento':
+                    combo = combo % 4 + 1; m = CADENA_M[combo - 1]; fin = combo == 4
+                    if combo == 1: atk_cd *= .7
+                    if combo == 4:  # remate: primero la ráfaga corta del espíritu, después el gancho
+                        for _ in range(REMATE['golpes']): esp(REMATE['mult'], 1.8, cerca_r)
+                        atk_cd += REMATE['seg']
+                else: combo = combo % 3 + 1; m = 1.45 if combo == 3 else 1; fin = combo == 3
                 c = 1.6 if rng.random() < R.critico else 1
-                golpe_a_jefe(R.golpe * m * c * (1 + R.atk_pct / 100), 12 if combo == 3 else 7, 'arma')
+                golpe_a_jefe(R.golpe * m * c * (1 + R.atk_pct / 100), 12 if fin else 7, 'arma')
         # ---- espíritu: ráfaga, golpe de apoyo y técnica ----
         en = min(100, en + dt * (24 + tier * 5)) if bar <= 0 else en
         if bar <= 0 and en >= 100 - 70 * j['rafaga'] and rng.random() < dt / j['reaccion']:
             bar = 2.4; barT = 0; barN = 0; mega = False
+            if rng.random() < j.get('enlace', 0): enlT = ENLACE['seg']
         if bar > 0:
             bar -= dt; barT -= dt
             if not mega: en -= dt * (42 - tier * 6)
@@ -178,6 +212,7 @@ def pelea_jefe(d, b, p, j, nivel, rng):
             auto = mt['auto'] * (1 - .1 * tier); esp(1.1, 2.5, cerca)
         if sp <= 0 and rng.random() < dt / j['reaccion']:
             sp = s_cd; pw = 1.6 if j['pose'] else 1
+            if rng.random() < j.get('enlace', 0): enlT = ENLACE['seg']
             if s_k == 'push': esp(3.2 * pw, 25 * pw, cerca_r)
             elif s_k == 'mega': bar = 1.7; mega = True; barT = 0; barN = 0
             elif s_k == 'thorns': thorn = 4.2 * (1.25 if j['pose'] else 1); thT = 0
@@ -311,19 +346,35 @@ def ajustar_enemigo(d, k, etapa, lvs):
     return round(hp), round(atk) if atk >= 5 else round(atk, 1)
 
 
-def calibrar(d, seg=45):
+def extra_js(d, k):
+    """Código para el jugador automático (con las colecciones de cartas de PERFILES): el estilo en su forma de PERFILES con los puntos en ataque,
+    el elemento débil del jefe con los materiales de PERFILES y el espíritu con sus puntos en ataque."""
+    p = PERFILES[k]; f = p.get('forma', 0); cam = ','.join(['1'] * f)
+    return (f"w.id = 'aliento' + pathIdx([{cam}]); w.s.atq = Math.min(TCAP[{f}], {p['atq']} + {3 * p.get('pm', 0)}); "
+            f"{{ const B = BOSSES[{k}]; let best = 'f', bv = 0; for (const e of ELS) if ((B.aff[e] ?? 1) > bv) {{ bv = B.aff[e] ?? 1; best = e; }} w.s[best] = Math.min({p['elem']}, MATP[{min(3, f)}]); w.mt = w.s[best]; }} "
+            f"m.f = mfId('{p['espiritu']}', Array(gRankFor({p['mlvl']})).fill(1)); m.st = {{ vel: 0, atq: {p.get('mpts', 0)}, ran: 0, cri: 0 }}; "
+            f"S.cartas = {{}}; for (const col of COLECCIONES) if ({p.get('cartas', [])!r}.includes(col.id)) cartasDe(col).forEach(c => S.cartas[c.id] = 1); P.fus = 0;")
+
+
+VUELTAS = 4
+
+
+def calibrar(d, seg=60):
     """Juega cada jefe en el juego de verdad con el jugador automático y ajusta MOVILIDAD."""
     import json, subprocess, copy
     raiz = datos.RAIZ; html = os.path.join(raiz, 'index.html'); js = os.path.join(raiz, 'herramientas', 'pruebas_js')
-    casos = [dict(jefe=k, nivel=b['lv'], arma=PERFILES[k]['arma'], atq=PERFILES[k]['atq'], espiritu=PERFILES[k]['espiritu'], mlvl=PERFILES[k]['mlvl']) for k, b in enumerate(d['BOSSES']) if b.get('z', 9) <= 5]
+    casos = [dict(jefe=k, nivel=b['lv'], arma=PERFILES[k]['arma'], atq=PERFILES[k]['atq'], espiritu=PERFILES[k]['espiritu'], mlvl=PERFILES[k]['mlvl'], extra=extra_js(d, k)) for k, b in enumerate(d['BOSSES']) if b.get('z', 9) <= 5]
     print('Jugando a los 5 jefes en el juego real (tarda unos minutos)...')
-    r = subprocess.run(['node', os.path.join(js, 'arnes.js'), html, os.path.join(js, 'bot_jefes.js')], capture_output=True, text=True,
-                       env=dict(os.environ, CASOS=json.dumps(casos), SEG=str(seg)), timeout=3600)
-    if r.returncode: sys.exit('No pude correr el juego con Node: ' + r.stderr[-500:])
-    res = json.loads(r.stdout.strip().splitlines()[-1]); bot = json.loads(res['resultados'][0]['detalle'])
+    corridas = []
+    for _ in range(VUELTAS):  # el jugador automático varía bastante de una pelea a otra: se promedian varias
+        r = subprocess.run(['node', os.path.join(js, 'arnes.js'), html, os.path.join(js, 'bot_jefes.js')], capture_output=True, text=True,
+                           env=dict(os.environ, CASOS=json.dumps(casos), SEG=str(seg)), timeout=3600)
+        if r.returncode: sys.exit('No pude correr el juego con Node: ' + r.stderr[-500:])
+        res = json.loads(r.stdout.strip().splitlines()[-1]); corridas.append(json.loads(res['resultados'][0]['detalle']))
+    bot = [dict(x, dps=sum(c[i]['dps'] for c in corridas) / len(corridas)) for i, x in enumerate(corridas[0])]
     mov = {}
     for x in bot:
-        b = d['BOSSES'][x['jefe']]; real = x['dps']; lo, hi = .05, 1.5
+        b = d['BOSSES'][x['jefe']]; real = x['dps']; lo, hi = .05, 3.0
         for _ in range(9):
             m = (lo + hi) / 2; MOVILIDAD[b['id']] = m
             sim = resumen_jefe(d, x['jefe'], 'bot', 60)

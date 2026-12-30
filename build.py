@@ -75,6 +75,9 @@ s = s[:a] + H.rstrip() + '\n' + s[a:]
 rep("hum(x, y, Q.dir, Q.fr, HERO, Q.hurt > 0); if (Q.dir !== 3 && !Q.swing) drawHeld(w, x, y, Q); if (Q.moving) { const sx = Q.dir === 1 ? x + 4 : Q.dir === 2 ? x - 5 : x + 3; R(sx, y - 9 - (Q.fr % 2), 2, 1, HERO.acc); R(sx + (Q.dir === 1 ? 1 : -1), y - 8, 1, 1, HERO.acc); }",
     "heroJ(x, y, Q.dir, Q.fr, HERO, Q.hurt > 0, Q.pose && !Q.swing && Q.dir !== 3); if (Q.dir !== 3 && !Q.swing && !Q.pose) drawHeld(w, x, y, Q);")
 rep("if (Q.dir === 3 && !Q.swing) drawHeld(w, x, y, Q);", "if (Q.dir === 3 && !Q.swing && !Q.pose) drawHeld(w, x, y, Q);")
+# golpe del Aliento con postura y pose de señalar mientras ataca el espíritu
+rep("heroJ(x, y, Q.dir, Q.fr, HERO, Q.hurt > 0, Q.pose && !Q.swing && Q.dir !== 3); if (Q.dir !== 3 && !Q.swing && !Q.pose) drawHeld(w, x, y, Q); }); }",
+    "auraAliento(Q, x + golpeDX(Q), y); heroJ(x + golpeDX(Q), y, Q.dir, golpeFr(Q), HERO, Q.hurt > 0, Q.pose && !Q.swing && Q.dir !== 3 && !apunta(Q)); if (Q.dir !== 3 && !Q.swing && !Q.pose) drawHeld(w, x, y, Q); apuntaEsp(Q, x, y); }); }")
 rep("hy = y - 5 - ((Q.fr === 1 || Q.fr === 3) ? 1 : 0);", "hy = y - 7 - ((Q.fr === 1 || Q.fr === 3) ? 1 : 0);")
 rep_line_containing("const HERO1 = {", "const HERO1 = { skin: '#f0c4a0', skinD: '#c88e6a', hair: '#1c1a30', hairH: '#46549a', shirt: '#3e2660', coatH: '#5c3c88', coatD: '#22143a', inner: '#d83a5a', acc: '#ffcf4a', belt: '#4a2a1a', pants: '#1e2236', boots: '#ece4d4', bootsD: '#9a8e80', cape: '#22143a' };")
 rep_line_containing("const HERO2 = {", "const HERO2 = { skin: '#d9a27a', skinD: '#a87452', hair: '#e8d8b0', hairH: '#fff6d8', shirt: '#1f5a5a', coatH: '#2f8080', coatD: '#123636', inner: '#f0e8d8', acc: '#c8d8ff', belt: '#2a1a12', pants: '#2a2a2a', boots: '#2a2228', bootsD: '#141014', cape: '#123636' };")
@@ -175,7 +178,7 @@ a = s.index('// ================= audio 8 bits'); s = s[:a] + EL.rstrip() + '\n'
 rep("weapons: [newWeapon('espada0')], eq: 0,", "weapons: [newWeapon('aliento0')], eq: 0,")
 rep("seen: { espada0: 1 },", "seen: { aliento0: 1 }, styl: {},")
 rep("s.weapons = s.weapons.filter(w => w && WEAP[w.id])", "s.weapons = migrarEstilos(s).filter(w => w && WEAP[w.id])")
-rep("clamp(w.dur | 0, 0, MAXDUR[WEAP[w.id].tier]), s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0 }, w.s) }));", "clamp(w.dur | 0, 0, MAXDUR[WEAP[w.id].tier]), v2: 1, s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0, vel: 0, ran: 0, cri: 0 }, w.s) }));")
+rep("clamp(w.dur | 0, 0, MAXDUR[WEAP[w.id].tier]), s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0 }, w.s) }));", "clamp(w.dur | 0, 0, MAXDUR[WEAP[w.id].tier]), v2: 1, mt: w.mt === undefined ? undefined : clamp(w.mt | 0, 0, 999), s: Object.assign({ atq: 0, f: 0, h: 0, r: 0, v: 0, l: 0, vel: 0, ran: 0, cri: 0 }, w.s) }));")
 rep("if (!s.weapons.length) s.weapons = [newWeapon('espada0')];", "if (!s.weapons.length) s.weapons = [newWeapon('aliento0')];")
 rep("treeType = 'espada'", "treeType = 'aliento'")
 # velocidad con el aliento
@@ -215,8 +218,8 @@ rep("También hay armas que evolucionan, pueblos que se reconstruyen, forja, pes
 rep("      { n: 'Rocco', t: 'Un espíritu detrás de mí... Bien. Entonces que Umbra se prepare, porque no pienso pararme a medias.' },",
     "      { n: 'Rocco', t: 'Un espíritu detrás de mí... Bien. Entonces que Umbra se prepare, porque no pienso pararme a medias.' },\n      { n: 'Anciana Merel', t: 'Y no pelees solo con los puños desnudos. En Alba viven dos maestros: el Maestro Tadeo enseña a respirar para que tus golpes peguen más fuerte, y Valka la Lanzadora pelea con una esfera de acero que vuelve sola a su mano. Búscalos antes de bajar.' },")
 # teclado: X cambia de estilo
-rep("KeyC: 'gc' };", "KeyC: 'gc', KeyX: 'sx' };")
-rep("else if (a === 'gc' && !e.repeat) input.gc = true;", "else if (a === 'gc' && !e.repeat) input.gc = true; else if (a === 'sx' && !e.repeat) input.sx = true;")
+rep("KeyC: 'gc' };", "KeyC: 'gc', KeyX: 'sx', KeyV: 'fus' };")
+rep("else if (a === 'gc' && !e.repeat) input.gc = true;", "else if (a === 'gc' && !e.repeat) input.gc = true; else if (a === 'sx' && !e.repeat) input.sx = true; else if (a === 'fus' && !e.repeat) fusionar();")
 # HUD: barra de aliento, nombre del estilo
 rep('<div class="bar wxp hidden" id="poseB"><i id="poseF"></i></div>', '<div class="bar wxp hidden" id="poseB"><i id="poseF"></i></div>\n    <div class="bar wxp hidden" id="alB"><i id="alF"></i></div>')
 rep("#poseF{background:linear-gradient(90deg,#d8962a,#ffe14a)}", "#poseF{background:linear-gradient(90deg,#d8962a,#ffe14a)}#alF{background:linear-gradient(90deg,#ff8a4a,#fff6d8)}#alB.full{box-shadow:0 0 0 1px #fff1b8,0 0 8px #ffd27a}")
@@ -238,7 +241,23 @@ ZB = open(os.path.join(D, 'src/zombis.js'), encoding='utf-8').read()
 _zs = os.path.join(D, 'sprites', 'zombis.json')
 ZSPR = open(_zs, encoding='utf-8').read() if os.path.exists(_zs) else '{}'
 a = s.index('// ================= audio 8 bits'); s = s[:a] + 'const ZOMBIS_SPR = ' + ZSPR.strip() + ';\n' + ZB.rstrip() + '\n' + s[a:]
-AT = open(os.path.join(D, 'src/atuendos.js'), encoding='utf-8').read() + '\n' + open(os.path.join(D, 'src/vecinos.js'), encoding='utf-8').read()
+AT = '\n'.join(open(os.path.join(D, 'src', f), encoding='utf-8').read() for f in ['atuendos.js', 'vecinos.js', 'musica.js', 'rivales.js', 'capitulos.js', 'historia.js', 'entorno.js', 'epico.js', 'combos.js', 'animacion.js'])
+# ---------- el mundo del Eclipse: cinco países (src/mundo.js y los dibujos de herramientas/mundo_sprites.py) ----------
+_ms = os.path.join(D, 'sprites', 'mundo.json')
+AT += '\nconst MUNDO_SPR = ' + (open(_ms, encoding='utf-8').read().strip() if os.path.exists(_ms) else '{}') + ';\n' + open(os.path.join(D, 'src', 'mundo.js'), encoding='utf-8').read()
+# números de daño: saltan grandes al salir y se desvían un poco (no en modo ahorro)
+rep("for (const n of nums) { n.y -= 22 * dt; n.life -= dt; }", "for (const n of nums) { n.y -= 22 * dt; n.x += (n.vx || 0) * dt * n.life; n.life -= dt; }")
+rep("ctx.scale(s, s); drawTxt(n.txt, 0, 0, n.col); ctx.restore(); } else drawTxt(n.txt, n.x, n.y, n.col); }",
+    "ctx.scale(s, s); drawTxt(n.txt, 0, 0, n.col); ctx.restore(); } else { const s = PERF.eco ? 1 : 1 + Math.max(0, n.life - .72) * 3.2; if (s > 1.02) { ctx.save(); ctx.translate(Math.round(n.x), Math.round(n.y)); ctx.scale(s, s); drawTxt(n.txt, 0, 0, n.col); ctx.restore(); } else drawTxt(n.txt, n.x, n.y, n.col); } }")
+# cadena de 4 golpes con el Aliento (izquierdo, derecho, izquierdo, gancho); el resto sigue con 3
+rep("else { P.combo = T - (P.lastA || -9) < wt.cd + .5 ? (P.combo || 0) % 3 + 1 : 1; if (P.combo === 3) { m = 1.45 + .15 * skR('cmb'); kbm = 1.8; big = 1; } }",
+    "else { const nC = n.type === 'aliento' ? 4 : 3; P.combo = T - (P.lastA || -9) < wt.cd + .5 ? (P.combo || 0) % nC + 1 : 1; if (P.combo === nC) { m = (nC === 4 ? 1.55 : 1.45) + .15 * skR('cmb'); kbm = 1.8; big = 1; } else if (nC === 4) m = CADENA[P.combo - 1].m; }")
+rep("Tres toques seguidos hacen un combo y el tercero pega más fuerte.", "Con el Aliento, cuatro toques seguidos hacen la cadena jab, directo, codazo y remate (tu espíritu suelta una ráfaga corta y Rocco cierra con un gancho). Con la Órbita: curva, rebote, remolino y remate doble. Justo después del gancho, la Ráfaga o la Técnica del espíritu se enlazan: el espíritu pega 25% más unos segundos y sale el nombre del combo. Si atacas mientras ruedas o justo al terminar, Rocco salta con el Puño Ascendente: pega el doble, lanza a los zombis por el aire y también se enlaza con el espíritu.")
+# cámara lenta de los remates y tecla V para la fusión
+rep("let dt = rdt; if (HS > 0) { HS -= rdt; dt = rdt * .06; }", "let dt = rdt; if (HS > 0) { HS -= rdt; dt = rdt * .06; } if (EPIC > 0) dt *= .3;")
+# música compuesta: segunda voz y acordes largos
+rep("const a = tr.arp[s]; if (a) tone(t, midiF(a.m + 12), sd * .8, 'square', .06, AU.mg);", "const a = tr.arp[s]; if (a) tone(t, midiF(a.m + 12), sd * .8, 'square', .06, AU.mg); const l2 = tr.lead2 && tr.lead2[s]; if (l2) tone(t, midiF(l2.m), sd * l2.len * .95, 'sawtooth', .07, AU.mg); const pd = tr.pad && tr.pad[s]; if (pd) for (const m of pd.ms) tone(t, midiF(m), sd * pd.len * .98, 'sawtooth', .035, AU.mg);")
+rep("const musDun = () => DUN && TRK2['md' + DUN.z] ? 'md' + DUN.z : 'mazmorra';", "const musDun = () => (DUN && musDunEsp()) || (DUN && TRK2['md' + DUN.z] ? 'md' + DUN.z : 'mazmorra');")
 a = s.index('// ================= audio 8 bits'); s = s[:a] + AT.rstrip() + '\n' + s[a:]
 for _v, _n in [("{ n: 'Sello de Umbra', t: k < 4 ? 'Una barrera de sombra cierra", "{ n: 'Sello de Morvane', t: k < 4 ? 'Una barrera de niebla roja cierra"),
                ("'Una barrera de sombra cierra el camino al Santuario", "'Una barrera de niebla roja cierra el camino al Santuario"),
@@ -253,12 +272,40 @@ for _v, _n in [("{ n: 'Sello de Umbra', t: k < 4 ? 'Una barrera de sombra cierra
                ("Los guardianes, sellos y reliquias vuelven, y los monstruos son mucho más fuertes", "Los lugartenientes, sellos y reliquias vuelven, y los zombis son mucho más fuertes")]:
     rep(_v, _n)
 s = s.replace('monstruos', 'zombis').replace('monstruo', 'zombi').replace('Monstruos', 'Zombis')
+# ---------- historia con más drama: el linaje Valente ----------
+rep("Entonces que ese Conde se prepare, porque no pienso pararme a medias.", "Si el Conde quiere la sangre de los Valente... ¡que venga a buscarla! Pero te lo advierto, Conde: ¡yo voy primero!")
+rep("¿Sientes ese frío en la espalda? Cuando la Llama se apagó, algo despertó dentro de ti: un espíritu de combate. Se llama Eco Pálido y aparece detrás de ti cuando peleas.", "¿Sientes ese escalofrío en la espalda? Es la herencia de los Valente: un espíritu de combate que despierta en la noche más oscura. Se llama Eco Pálido... y fíjate bien en él, porque guarda un secreto de cien años.")
+rep("<p>Rocco derrotó al Conde Morvane y reencendió la Llama con los cinco fragmentos y las cinco reliquias. Los cinco pueblos están a salvo.</p>", "<p>Rocco Valente terminó lo que su bisabuelo empezó hace cien años: derrotó al Conde Morvane, reencendió la Llama y unió las dos mitades del sello. Los cinco pueblos están a salvo.</p>")
 # ---------- nombres y claves propias ----------
 rep("const SKEY = 'ecosAlba_v3', OLDKEY = 'ecosAlba_v1';", "const SKEY = 'destinoInd_v1', OLDKEY = 'destinoInd_v0';")
 s = s.replace("'ecosAlba_", "'destinoInd_")
 rep("PEER_PRE = 'ecosdelalba-'", "PEER_PRE = 'destinoindomable-'")
 s = s.replace('Ecos del Alba', NAME).replace("'ecos-del-alba-nv'", "'destino-indomable-nv'")
 s = re.sub(r'\bNilo\b', 'Rocco', s)
+# ---------- textos fijos del mundo del Eclipse ----------
+for _v, _n in [("{ n: 'Sello de Morvane', t: k < 4 ? 'Una barrera de niebla roja cierra", "{ n: 'Sello del Eclipse', t: k < 4 ? 'Una barrera de sombra negra cierra"),
+               ("'Una barrera de niebla roja cierra el camino al Santuario del Alba.", "'Una barrera de sombra negra cierra el camino a la Ciudadela del Eclipse."),
+               ("'El Conde Morvane sigue aquí. Acércate al altar y enfréntalo.'", "'El Sol Negro sigue aquí. Acércate al altar y enfréntalo.'"),
+               ("'Vence otra vez al Conde Morvane para abrir la siguiente.'", "'Vence otra vez al Sol Negro para abrir la siguiente.'"),
+               ("La Llama arde alta sobre el altar. El valle duerme tranquilo.", "La Llama arde alta sobre el altar. El sol brilla otra vez sobre los cinco países."),
+               ("'Los caminos forman una ruta de cinco pueblos. Cada uno tiene su mazmorra, y el sello hacia el siguiente pueblo solo se rompe al liberar a su guardián.'", "'Tu viaje cruza cinco países: Inglaterra, Japón, Italia, Egipto y Estados Unidos. En cada uno, un Heraldo de la Orden guarda una caverna, y el sello hacia el país siguiente solo se rompe al vencerlo.'"),
+               ("Las cinco son necesarias para reencender la Llama en el Santuario del Alba.'", "Las cinco son necesarias para encender la Llama del Alba en la Ciudadela del Eclipse, donde espera el Sol Negro.'"),
+               ("'El valle cambió, pero tú conservas tu nivel, tus armas y tu bolsa. El camino empieza otra vez desde Alba.'", "'El mundo cambió, pero tú conservas tu nivel, tus armas y tu bolsa. El camino empieza otra vez desde Wexmoor.'"),
+               ("Es la herencia de los Valente: un espíritu de combate que despierta en la noche más oscura. Se llama Eco Pálido... y fíjate bien en él, porque guarda un secreto de cien años.'", "Es la herencia de los Valente: un espíritu de combate que despierta en la noche más oscura. Se llama Eco Pálido. Tu padre tenía uno igual.'"),
+               ("'Ahora es débil y tímido. Pero cada guardián que liberes en el fondo de su caverna dejará su alma contigo y despertará en ti un espíritu nuevo, mucho más fuerte.'", "'Ahora es débil y tímido. Pero cada Heraldo que venzas en el fondo de su caverna soltará el espíritu que robó, y ese espíritu se quedará contigo, mucho más fuerte.'"),
+               ("'Un espíritu detrás de mí... Bien. Si el Conde quiere la sangre de los Valente... ¡que venga a buscarla! Pero te lo advierto, Conde: ¡yo voy primero!'", "'Un espíritu detrás de mí... Si el Sol Negro sabe algo de papá, voy a cruzar el mundo para preguntárselo. ¡A puñetazos, si hace falta!'"),
+               ("La Llama del Alba vuelve a arder</h2><p>Rocco Valente terminó lo que su bisabuelo empezó hace cien años: derrotó al Conde Morvane, reencendió la Llama y unió las dos mitades del sello. Los cinco pueblos están a salvo.</p>", "El sol vuelve a salir</h2><p>Rocco Valente cruzó cinco países, venció a los Heraldos de la Orden del Eclipse y sacó a Nadir del cuerpo de su padre. Leandro Valente volvió a casa, y el sol brilla otra vez.</p>"),
+               ("<h2>Mapa del valle</h2>", "<h2>Mapa del mundo</h2>"),
+               ('<div class="sub">Un RPG de espíritus de combate: vence a los jefes de las cavernas y despierta espíritus cada vez más fuertes</div>', '<div class="sub">Un RPG de espíritus de combate: cruza cinco países y detén a la Orden del Eclipse</div>')]:
+    rep(_v, _n)
+s = s.replace('al Santuario del Alba', 'a la Ciudadela del Eclipse').replace('Santuario del Alba', 'Ciudadela del Eclipse')
+s = s.replace('La Anciana Merel de Alba', 'Lady Ophelia, en Wexmoor,').replace('la Anciana Merel', 'Lady Ophelia').replace('La Anciana Merel', 'Lady Ophelia').replace('Anciana Merel', 'Lady Ophelia').replace('Tobin', 'Barnaby').replace('Dalia', 'Agnes')
+s = s.replace(' en Alba', ' en Wexmoor').replace(' de Alba', ' de Wexmoor').replace(' a Alba', ' a Wexmoor')
+for _v, _n in [('Puerto de Caelmor', 'Porto Veraldi'), ('Ruinas de Caelmor', 'Ruinas de Vallombra'), ('Caelmor', 'Vallombra'), ('Villa Hondura', 'Khemaru'), ('Hondura', 'Khemaru'),
+               ('la Aldea Musgosa', 'Hanagiri'), ('Aldea Musgosa', 'Hanagiri'), ('el Refugio Nivaria', 'Silver Creek'), ('Refugio Nivaria', 'Silver Creek'), ('Cumbres Nivaria', 'Sierra de Silver Creek'),
+               ('Bosque Susurro', 'Bosque de Kiriyama'), ('Pradera Verdeluz', 'Páramos de Wexmoor'), ('El Ermitaño Sol', 'La sheriff Martha'), ('Ermitaño Sol', 'Sheriff Martha')]:
+    s = s.replace(_v, _n)
+s = s.replace('zombis', 'eclipsados').replace('zombi', 'eclipsado').replace('Zombis', 'Eclipsados').replace('Zombi', 'Eclipsado')
 assert 'ecosAlba' not in s and 'Guijarro' not in s
 open(os.path.join(D, 'index.html'), 'w', encoding='utf-8').write(s)
 print('ok', len(s))

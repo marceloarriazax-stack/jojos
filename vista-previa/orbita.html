@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadena de la Órbita, vista previa</title>
+<meta name="claude:search" content="Vista previa animada de una cadena de cuatro golpes para un juego de rol en pixel art: un héroe lanza esferas de acero que curvan, rebotan, giran en el suelo y chocan en una explosión. Botones para ver cada golpe o la cadena completa, sobre un pasto oscuro con zombis de práctica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1a14;--panel:#16261c;--ink:#eef4ee;--mut:#a9bcae;--acc:#ffd84a;--steel:#c8d0dc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:0 auto;padding:18px 16px 40px}
+h1{font:700 clamp(28px,6vw,44px)/1.05 'Space Grotesk',sans-serif;margin:6px 0 6px}
+p.sub{color:var(--mut);margin:0 0 14px}
+.stage{background:#0a120d;border:3px solid #000;border-radius:10px;box-shadow:0 0 0 2px #2a4030;overflow:hidden}
+canvas{display:block;width:100%;image-rendering:pixelated;aspect-ratio:16/9}
+.cap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--panel);font:600 15px 'Space Grotesk',sans-serif}
+.cap b{color:var(--acc)}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}
+button{min-height:44px;font:600 15px Inter,sans-serif;color:var(--ink);background:#1f3527;border:2px solid #2f5a3d;border-radius:8px;cursor:pointer;padding:8px 10px}
+button.on{background:var(--acc);color:#1a1408;border-color:#000}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+ol{padding-left:22px;margin:6px 0 0}
+li{margin:0 0 10px}
+li b{color:var(--steel)}
+.nota{color:var(--mut);font-size:14px;margin-top:16px}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Nueva cadena de la Órbita</h1>
+<p class="sub">Así se verían los cuatro lanzamientos de Rocco. Todavía no están en el juego.</p>
+<div class="stage"><canvas id="cv" width="320" height="180"></canvas>
+<div class="cap"><span id="nom">Cadena completa</span><span id="dano"></span></div></div>
+<div class="btns" id="btns"></div>
+<ol>
+<li><b>Lanzamiento con efecto:</b> la esfera sale en curva y pega de lado, así puede rodear a un zombi que tapa a otro. Daño ×1.</li>
+<li><b>Rebote:</b> al pegarle a un zombi salta al más cercano, hasta 2 saltos. Cada salto pega ×0,8.</li>
+<li><b>Remolino:</b> la esfera se queda girando en el suelo poco más de un segundo y arrastra hacia ella a los zombis cercanos, pegando de a poco (×0,35 por giro).</li>
+<li><b>Remate doble:</b> dos esferas en V, una por mano, que chocan en el centro y explotan en un anillo de giro que golpea alrededor (×0,65 cada esfera y ×0,8 la explosión).</li>
+</ol>
+<p class="nota">Los números de daño son una propuesta: al aplicarlo los reviso para que la Órbita no quede más fuerte que el Aliento. Los dibujos son una maqueta simple del juego.</p>
+</main>
+<script>
+{
+const cv = document.getElementById('cv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+const W = 320, H = 180, TAU = Math.PI * 2;
+const MOV = [
+  { k: 'cadena', n: 'Cadena completa', d: '' },
+  { k: 'curva', n: '1. Lanzamiento con efecto', d: 'Daño ×1' },
+  { k: 'rebote', n: '2. Rebote', d: '×0,8 por salto' },
+  { k: 'remolino', n: '3. Remolino', d: '×0,35 por giro' },
+  { k: 'doble', n: '4. Remate doble', d: '×0,65 + explosión ×0,8' },
+];
+let modo = 'cadena', t0 = performance.now();
+const btns = document.getElementById('btns');
+btns.innerHTML = MOV.map(m => `<button data-k="${m.k}" class="${m.k === modo ? 'on' : ''}">${m.n}</button>`).join('');
+btns.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; modo = b.dataset.k; t0 = performance.now(); for (const x of btns.children) x.classList.toggle('on', x === b); });
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const el = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), rx, ry, 0, 0, TAU); g.fill(); };
+// suelo de pasto
+const suelo = document.createElement('canvas'); suelo.width = W; suelo.height = H; { const s = suelo.getContext('2d'); s.fillStyle = '#2d5a32'; s.fillRect(0, 0, W, H); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 700; i++) { s.fillStyle = rnd() < .5 ? '#376b3a' : '#26502b'; s.fillRect(rnd() * W | 0, rnd() * H | 0, 2, 1); }
+  for (let i = 0; i < 40; i++) { s.fillStyle = rnd() < .5 ? '#e8e0a0' : '#ff9ab0'; s.fillRect(rnd() * W | 0, rnd() * H | 0, 1, 1); } s.fillStyle = '#1c3a20'; s.fillRect(0, 0, W, 14); }
+// héroe propio: abrigo morado, pelo oscuro, bufanda clara
+function heroe(x, y, brazo, t) {
+  el(x, y, 6, 2, 'rgba(0,0,0,.35)');
+  const b = Math.round(Math.sin(t * 6) * .6);
+  R(x - 4, y - 7, 3, 7, '#2a2238'); R(x + 1, y - 7, 3, 7, '#2a2238');
+  R(x - 5, y - 17 + b, 10, 11, '#5c3c88'); R(x - 5, y - 17 + b, 10, 2, '#7a58aa'); R(x - 1, y - 16 + b, 2, 9, '#ffd84a');
+  R(x - 4, y - 24 + b, 8, 7, '#f2d0a6'); R(x - 5, y - 27 + b, 10, 4, '#1e1428'); R(x + 3, y - 25 + b, 3, 3, '#1e1428'); R(x + 1, y - 21 + b, 1, 1, '#1e1428');
+  R(x - 6, y - 18 + b, 12, 2, '#e8f0ff');
+  for (const a of brazo) { const L = a.l; for (let r = 0; r < L; r++) R(x + a.ox + Math.cos(a.a) * r - 1, y - 14 + b + a.oy + Math.sin(a.a) * r, 3, 2, '#5c3c88'); R(x + a.ox + Math.cos(a.a) * L - 1, y - 15 + b + a.oy + Math.sin(a.a) * L, 3, 3, '#f2d0a6'); }
+  if (!brazo.length) { R(x + 5, y - 14 + b, 2, 5, '#5c3c88'); R(x - 7, y - 14 + b, 2, 5, '#5c3c88'); }
+}
+// zombi de práctica
+function zombi(z, t) {
+  if (z.muerto) return;
+  const x = z.x, y = z.y - (z.alto || 0), fl = z.flash > 0, c = v => fl ? '#ffffff' : v, bob = Math.round(Math.sin(t * 4 + z.x) * .7);
+  el(z.x, z.y, 6, 2, 'rgba(0,0,0,.35)');
+  R(x - 3, y - 6, 2, 6, c('#3a3a2a')); R(x + 1, y - 6, 2, 6, c('#3a3a2a'));
+  R(x - 5, y - 16 + bob, 10, 10, c('#5a7a4a')); R(x - 5, y - 16 + bob, 10, 2, c('#7a9a5a'));
+  R(x - 4, y - 23 + bob, 8, 7, c('#8ab07a')); R(x - 2, y - 21 + bob, 1, 2, '#300'); R(x + 1, y - 21 + bob, 1, 2, '#300'); R(x - 1, y - 18 + bob, 3, 1, '#2a1010');
+  R(x - 8, y - 15 + bob, 3, 2, c('#8ab07a')); R(x + 5, y - 15 + bob, 3, 2, c('#8ab07a'));
+}
+function bola(x, y, r, rot, col) {
+  el(x, y + 9, r, 1.5, 'rgba(0,0,0,.3)'); el(x, y, r, r, '#4a5260'); el(x, y, r - 1, r - 1, '#8a94a4'); el(x - 1, y - 1, r - 2, r - 2, '#c8d0dc');
+  for (let i = 0; i < 2; i++) { const a = rot + i * Math.PI, cx = Math.cos(a) * (r - 1.5); for (let yy = -r + 1; yy <= r - 1; yy++) R(x + cx * Math.sqrt(1 - yy * yy / (r * r)), y + yy, 1, 1, col || '#5a6270'); }
+  R(x - 2, y - 2, 2, 1, '#fff');
+}
+const estela = [];
+function rastro(x, y) { estela.push({ x, y, v: 1 }); if (estela.length > 40) estela.shift(); }
+function dibujaRastro() { for (const p of estela) { p.v -= .06; if (p.v > 0) { g.globalAlpha = p.v * .5; el(p.x, p.y, 2, 2, '#c8d0dc'); } } g.globalAlpha = 1; }
+const chispas = [];
+function chispa(x, y, n, col, v) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = (v || 50) * (.5 + Math.random()); chispas.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: .4, col }); } }
+function dibujaChispas(dt) { for (let i = chispas.length - 1; i >= 0; i--) { const c = chispas[i]; c.l -= dt; if (c.l <= 0) { chispas.splice(i, 1); continue; } c.x += c.vx * dt; c.y += c.vy * dt; g.globalAlpha = Math.min(1, c.l * 3); R(c.x, c.y, 1, 1, c.col); } g.globalAlpha = 1; }
+const textos = [];
+function texto(x, y, s, col) { textos.push({ x, y, s, col, l: .9 }); }
+function dibujaTextos(dt) { g.font = '700 9px monospace'; g.textAlign = 'center'; for (let i = textos.length - 1; i >= 0; i--) { const q = textos[i]; q.l -= dt; q.y -= 14 * dt; if (q.l <= 0) { textos.splice(i, 1); continue; } g.globalAlpha = Math.min(1, q.l * 2); g.fillStyle = '#000'; g.fillText(q.s, q.x + 1, q.y + 1); g.fillStyle = q.col; g.fillText(q.s, q.x, q.y); } g.globalAlpha = 1; }
+const lerp = (a, b, k) => a + (b - a) * k, ease = k => 1 - (1 - k) * (1 - k);
+const HX = 60, HY = 112;
+// cada golpe: una función de tiempo que dibuja la escena; dura "dur" segundos
+const ESC = {
+  curva: { dur: 2.2, zs: () => [{ x: 150, y: 110 }, { x: 205, y: 112 }], f(t, Z) {
+    // la esfera rodea al primer zombi en curva y pega al segundo de lado
+    const ida = .9, k = Math.min(1, t / ida), P0 = [HX + 10, HY - 12], P1 = [150, 60], P2 = [205, 100];
+    let bx, by, brazo = [];
+    if (t < .25) brazo = [{ ox: -3, oy: 0, a: -.3, l: 4 + t * 24 }];
+    if (t < ida) { const u = ease(k); bx = (1 - u) ** 2 * P0[0] + 2 * (1 - u) * u * P1[0] + u * u * P2[0]; by = (1 - u) ** 2 * P0[1] + 2 * (1 - u) * u * P1[1] + u * u * P2[1]; rastro(bx, by); }
+    else if (t < 1.8) { const u = ease(Math.min(1, (t - ida) / .8)); bx = lerp(P2[0], HX + 6, u); by = lerp(P2[1], HY - 12, u); rastro(bx, by); }
+    if (t >= ida && !Z[1].pego) { Z[1].pego = 1; Z[1].flash = .15; Z[1].x += 8; chispa(P2[0], P2[1], 10, '#ffffff'); texto(P2[0], P2[1] - 18, '¡DE LADO!', '#ffd84a'); }
+    return { brazo, bolas: bx !== undefined ? [[bx, by]] : [] };
+  } },
+  rebote: { dur: 2.6, zs: () => [{ x: 140, y: 112 }, { x: 190, y: 82 }, { x: 236, y: 120 }], f(t, Z) {
+    const pts = [[HX + 10, HY - 12], [140, 98], [190, 68], [236, 106], [HX + 6, HY - 12]], tiempos = [0, .45, .85, 1.25, 2.1];
+    let i = 0; while (i < 3 && t > tiempos[i + 1]) i++;
+    const k = Math.min(1, (t - tiempos[i]) / (tiempos[i + 1] - tiempos[i])), a = pts[i], b = pts[i + 1];
+    const bx = lerp(a[0], b[0], ease(k)), by = lerp(a[1], b[1], ease(k)) - (i > 0 && i < 3 ? Math.sin(k * Math.PI) * 18 : 0);
+    rastro(bx, by);
+    for (let j = 0; j < 3; j++) if (t >= tiempos[j + 1] && !Z[j].pego) { Z[j].pego = 1; Z[j].flash = .15; chispa(pts[j + 1][0], pts[j + 1][1], 9, '#ffffff'); texto(pts[j + 1][0], pts[j + 1][1] - 16, j ? '¡REBOTE!' : '¡TOC!', '#ffd84a'); }
+    return { brazo: t < .25 ? [{ ox: 3, oy: 0, a: 0, l: 4 + t * 24 }] : [], bolas: t < 2.1 ? [[bx, by]] : [] };
+  } },
+  remolino: { dur: 2.8, zs: () => [{ x: 150, y: 86 }, { x: 196, y: 120 }, { x: 140, y: 140 }, { x: 205, y: 92 }], f(t, Z) {
+    const C = [172, 110]; let bx, by, giro = 0;
+    if (t < .45) { const u = ease(t / .45); bx = lerp(HX + 10, C[0], u); by = lerp(HY - 12, C[1], u) - Math.sin(u * Math.PI) * 14; }
+    else if (t < 1.9) { bx = C[0]; by = C[1]; giro = 1;
+      for (const z of Z) { const dx = C[0] - z.x, dy = C[1] + 6 - z.y, d = Math.hypot(dx, dy); if (d > 12) { z.x += dx / d * 26 / 60; z.y += dy / d * 26 / 60; } }
+      if (Math.floor(t * 8) !== Math.floor((t - 1 / 60) * 8)) { for (const z of Z) if (Math.hypot(C[0] - z.x, C[1] - z.y) < 40) z.flash = .08; chispa(C[0], C[1], 4, '#e6edf3', 70); }
+      if (!Z.dicho) { Z.dicho = 1; texto(C[0], C[1] - 28, '¡REMOLINO!', '#ffd84a'); } }
+    else { const u = ease(Math.min(1, (t - 1.9) / .7)); bx = lerp(C[0], HX + 6, u); by = lerp(C[1], HY - 12, u); }
+    rastro(bx, by);
+    return { brazo: t < .25 ? [{ ox: -3, oy: 0, a: -.2, l: 4 + t * 24 }] : [], bolas: t < 2.6 ? [[bx, by]] : [], giro: giro ? C : null };
+  } },
+  doble: { dur: 2.6, zs: () => [{ x: 168, y: 96 }, { x: 186, y: 126 }, { x: 205, y: 106 }], f(t, Z) {
+    const C = [186, 104], A = [HX + 10, HY - 16], B = [HX + 10, HY - 8], top = [130, 50], bot = [130, 160]; let bolas = [], boom = 0;
+    if (t < .7) { const u = ease(t / .7); const q = (P0, P1) => [(1 - u) ** 2 * P0[0] + 2 * (1 - u) * u * P1[0] + u * u * C[0], (1 - u) ** 2 * P0[1] + 2 * (1 - u) * u * P1[1] + u * u * C[1]]; const p1 = q(A, top), p2 = q(B, bot); bolas = [p1, p2]; rastro(...p1); rastro(...p2); }
+    else if (t < 1.4) { boom = (t - .7) / .7; if (!Z.boom) { Z.boom = 1; chispa(C[0], C[1], 30, '#ffffff', 110); chispa(C[0], C[1], 20, '#ffd84a', 80); texto(C[0], C[1] - 30, '¡CHOQUE DE ACERO!', '#ffd84a'); for (const z of Z) { z.flash = .2; const dx = z.x - C[0], dy = z.y - C[1], d = Math.hypot(dx, dy) || 1; z.x += dx / d * 14; z.y += dy / d * 10; } } }
+    else { const u = ease(Math.min(1, (t - 1.4) / .7)); bolas = [[lerp(C[0], A[0], u), lerp(C[1] - 6, A[1], u)], [lerp(C[0], B[0], u), lerp(C[1] + 6, B[1], u)]]; }
+    return { brazo: t < .3 ? [{ ox: -3, oy: -2, a: -.35, l: 4 + t * 20 }, { ox: 3, oy: 2, a: .35, l: 4 + t * 20 }] : [], bolas, boom: boom ? [C, boom] : null };
+  } },
+};
+const ORDEN = ['curva', 'rebote', 'remolino', 'doble'];
+let actual = null, Z = [], tEsc = 0, ultimo = performance.now(), paso = 0;
+const nomEl = document.getElementById('nom'), danoEl = document.getElementById('dano');
+function empezar(k) { actual = k; Z = ESC[k].zs(); tEsc = 0; estela.length = 0; const m = MOV.find(x => x.k === k); nomEl.textContent = m.n; danoEl.textContent = m.d; }
+function cuadro(ahora) {
+  const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora;
+  const quiero = modo === 'cadena' ? ORDEN[paso % 4] : modo;
+  if (actual !== quiero) empezar(quiero);
+  tEsc += dt;
+  if (tEsc > ESC[actual].dur + .4) { if (modo === 'cadena') paso++; empezar(modo === 'cadena' ? ORDEN[paso % 4] : modo); }
+  const T = ahora / 1000;
+  g.drawImage(suelo, 0, 0);
+  for (const z of Z) if (z.flash > 0) z.flash -= dt;
+  const r = tEsc <= ESC[actual].dur ? ESC[actual].f(tEsc, Z) : { brazo: [], bolas: [] };
+  dibujaRastro();
+  if (r.giro) { const [x, y] = r.giro; g.globalAlpha = .5; for (let i = 0; i < 3; i++) { const a = T * 14 + i * TAU / 3; for (let j = 0; j < 8; j++) R(x + Math.cos(a + j * .15) * (14 + j), y + 6 + Math.sin(a + j * .15) * (6 + j * .4), 1, 1, j < 3 ? '#ffffff' : '#c8d0dc'); } g.globalAlpha = .18; el(x, y + 7, 40, 14, '#e6edf3'); g.globalAlpha = 1; }
+  if (r.boom) { const [[x, y], k] = r.boom; g.globalAlpha = 1 - k; for (let a = 0; a < TAU; a += .12) R(x + Math.cos(a + k * 3) * (6 + 34 * k), y + Math.sin(a + k * 3) * (4 + 22 * k), 2, 1, '#ffffff'); g.globalAlpha = (1 - k) * .4; el(x, y, 10 + 30 * k, 7 + 18 * k, '#ffd84a'); g.globalAlpha = 1; }
+  const ents = [...Z.map(z => ({ y: z.y, d: () => zombi(z, T) })), { y: HY, d: () => heroe(HX, HY, r.brazo, T) }];
+  ents.sort((a, b) => a.y - b.y).forEach(e => e.d());
+  for (const [x, y] of r.bolas) bola(x, y, 4, T * 22, '#5a6270');
+  if (r.giro) bola(r.giro[0], r.giro[1] + Math.sin(T * 30) * .5, 5, T * 50, '#e6edf3');
+  dibujaChispas(dt); dibujaTextos(dt);
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+}
+</script>
+</body>
+</html>

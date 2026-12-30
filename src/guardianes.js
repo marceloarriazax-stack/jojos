@@ -1,6 +1,6 @@
 // ================= espíritus guardianes (aparecen detrás del héroe, golpean en ráfaga y despiertan) =================
 // Cada jefe de caverna vencido despierta un espíritu nuevo y más fuerte. Cada espíritu sube de nivel y
-// despierta tres veces (Nv 10, 25 y 35). En cada despertar eliges el camino con sus atributos (velocidad,
+// despierta tres veces (Nv 8, 16 y 24). En cada despertar eliges el camino con sus atributos (velocidad,
 // ataque, rango, crítico): 4 formas, luego 16 combinaciones y 64 formas finales, cada una con su propio dibujo.
 const MT = {
   eco: { n: 'Eco Pálido', role: 'Espíritu inicial', el: null, dmg: .62, rate: .095, reach: 22, arc: .9, auto: 1.7, size: 56,
@@ -29,9 +29,9 @@ const MT = {
     pal: { b: '#bfe6f8', d: '#3e6e9c', a: '#ffffff', g: '#9fe8ff', e: '#1a3a6a' } },
 };
 const GORDER = ['eco', 'vendaval', 'espina', 'monarca', 'furia', 'instante'];
-const MTIER = ['Latente', 'Despertado', 'Pleno', 'Supremo'], MMUL = [1, 1.35, 1.8, 2.3], MRANK = [1, 10, 25, 35], MLVLMAX = 40;
+const MTIER = ['Latente', 'Despertado', 'Pleno', 'Supremo'], MMUL = [1, 1.3, 1.6, 1.95], MRANK = [1, 8, 16, 24], MLVLMAX = 40;
 // árbol de despertares: el mismo camino de atributos que los estilos (RAMAS, pathIdx, RPESO)
-const MREQ = [[8], [16, 10], [28, 18, 12]], MPTS = 2; // puntos de atributo por nivel del espíritu
+const MREQ = [[8], [14, 8], [22, 14, 8]], MPTS = 2; // puntos de atributo por nivel del espíritu
 const MRC = ['#6ff0ff', '#ff5a3a', '#9ef07a', '#ffe14a']; // color de cada atributo: velocidad, ataque, rango, crítico
 const MLET = 'varc';
 const MTIT1 = ['Veloz', 'Fuerte', 'Distante', 'Letal'];
@@ -51,7 +51,7 @@ const mSt = (m, k) => (m && m.st && m.st[k]) || 0;
 const mReach = (m, base) => base + mSt(m, 'ran') * .12 + 4 * mW(MF[m.f], 'ran');
 const mRate = m => MT[MF[m.f].type].rate / (1 + mSt(m, 'vel') * .006 + .08 * mW(MF[m.f], 'vel'));
 const mCrit = m => .08 + gearStat('crit') / 100 + mSt(m, 'cri') * .004 + .05 * mW(MF[m.f], 'cri');
-const mCritDmg = m => 1 + mSt(m, 'cri') * .004 + .3 * mW(MF[m.f], 'cri');
+const mCritDmg = m => 1 + mSt(m, 'cri') * .0025 + .25 * mW(MF[m.f], 'cri');
 const mTec = m => 1 + .2 * mW(MF[m.f], 'atq') + mSt(m, 'atq') * .004; // técnica y remate
 function mReqRows(m, id) { const c = MF[id]; return Object.entries(c.req).map(([k, need]) => { if (k === 'lvl') need = MRANK[c.tier]; const have = k === 'lvl' ? m.lvl : mSt(m, k); return { k, need, have, ok: have >= need }; }); }
 const mCanAwk = (m, id) => MF[m.f].children.includes(id) && mReqRows(m, id).every(r => r.ok);

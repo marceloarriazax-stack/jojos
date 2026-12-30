@@ -14,12 +14,12 @@ GLOBALES = [
     ('vida_jefes', 1.0, 'Multiplica la vida de todos los jefes.'),
     ('ataque_jefes', 1.0, 'Multiplica el daño que hacen los jefes.'),
     ('danio_espiritus', 1.0, 'Multiplica el daño de todos los espíritus.'),
-    ('mult_despertado', 1.35, 'Daño del espíritu al despertar la primera vez (nivel despertado).'),
-    ('mult_pleno', 1.8, 'Daño del espíritu al despertar la segunda vez (nivel pleno).'),
-    ('nivel_despertado', 10, 'Nivel del espíritu en que despierta la primera vez.'),
-    ('nivel_pleno', 25, 'Nivel del espíritu en que despierta la segunda vez.'),
-    ('mult_supremo', 2.3, 'Daño del espíritu al despertar la tercera vez (nivel supremo, forma final).'),
-    ('nivel_supremo', 35, 'Nivel del espíritu en que despierta la tercera vez.'),
+    ('mult_despertado', 1.3, 'Daño del espíritu al despertar la primera vez (nivel despertado).'),
+    ('mult_pleno', 1.6, 'Daño del espíritu al despertar la segunda vez (nivel pleno).'),
+    ('nivel_despertado', 8, 'Nivel del espíritu en que despierta la primera vez.'),
+    ('nivel_pleno', 16, 'Nivel del espíritu en que despierta la segunda vez.'),
+    ('mult_supremo', 1.95, 'Daño del espíritu al despertar la tercera vez (nivel supremo, forma final).'),
+    ('nivel_supremo', 24, 'Nivel del espíritu en que despierta la tercera vez.'),
 ]
 
 

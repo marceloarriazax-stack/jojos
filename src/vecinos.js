@@ -114,7 +114,7 @@ function retosHoy() {
   let s = hashTxt(dia); const rng = () => { s = (Math.imul(s ^ (s >>> 15), 2246822507) + 0x6D2B79F5) >>> 0; return (s >>> 8) / 16777216; };
   const zmax = clamp(fragCount() + 1, 1, 5), l = [], usados = new Set();
   while (l.length < 3) { const tot = TRETOS.reduce((a, t) => a + (usados.has(t.k) ? 0 : t.w), 0); let r = rng() * tot, t = null; for (const x of TRETOS) { if (usados.has(x.k)) continue; r -= x.w; if (r <= 0) { t = x; break; } } t = t || TRETOS.find(x => !usados.has(x.k)); usados.add(t.k);
-    const z = 1 + (rng() * zmax | 0), o = t.f(rng, z); o.p = 0; o.ok = 0; o.oro = 120 + l.length * 80 + (fragCount() * 40); l.push(o); }
+    const z = 1 + (rng() * zmax | 0), o = t.f(rng, z); o.p = 0; o.ok = 0; o.oro = 60 + l.length * 40 + (fragCount() * 20); l.push(o); }
   l[2].premio = 'ropa'; S.retos = { dia, l, oro0: S.gold }; return S.retos;
 }
 function retoSuma(k, en, n = 1) { const R_ = retosHoy(); if (!R_) return; for (const o of R_.l) if (o.k === k && (!o.en || o.en === en) && o.p < o.n) { o.p = Math.min(o.n, o.p + n); if (o.p >= o.n) toast('Reto cumplido: ' + o.d + '. Cobra el premio en el tablón de un pueblo', 'evo'); } }
@@ -133,7 +133,7 @@ XACTS.reto = v => {
   const R_ = retosHoy(), o = R_ && R_.l[+v]; if (!o || o.ok || o.p < o.n) return;
   if (!enPueblo()) { toast('Cobra los premios en el tablón de un pueblo'); return; }
   o.ok = 1; S.gold += o.oro; P._g = S.gold; let extra = '';
-  if (o.premio === 'ropa') { const pr = premioRopa(); if (pr) { S.lookOwn[pr[0] + '.' + pr[1]] = 1; extra = ' y ' + LOOKS[pr[0]][pr[1]].n + ' para tu Vestuario'; } else { S.gold += 200; extra = ' y 200 de oro extra'; } }
+  if (o.premio === 'ropa') { const pr = premioRopa(); if (pr) { S.lookOwn[pr[0] + '.' + pr[1]] = 1; extra = ' y ' + LOOKS[pr[0]][pr[1]].n + ' para tu Vestuario'; } else { S.gold += 100; extra = ' y 100 de oro extra'; } }
   sfx('coin'); toast('Premio: ' + o.oro + ' de oro' + extra, 'evo'); saveGame();
 };
 function tabTablon() {

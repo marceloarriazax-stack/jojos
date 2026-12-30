@@ -1,10 +1,10 @@
 // ======= héroe: Rocco Valente (abrigo largo de cuello alto, copete enorme y cadena dorada) =======
 // x,y = pies. dir: 0 abajo, 1 izquierda, 2 derecha, 3 arriba. pose: 1 = pose dramática.
 function heroJ(x, y, dir, fr, pal, fl, pose, opt) {
-  const c = k => fl ? '#ffffff' : (pal[k] || pal.shirt);
+  const tint = opt && opt.tint, c = k => tint || (fl ? '#ffffff' : (pal[k] || pal.shirt));
   x = Math.round(x); y = Math.round(y);
   if (!NOSH && (!opt || !opt.noShadow)) pell(x, y, 5, 1, 'rgba(0,0,0,.3)');
-  const coat = c('shirt'), coatH = c('coatH'), coatD = c('coatD'), inner = c('inner'), gold = c('acc'), skin = c('skin'), skinD = c('skinD'), hair = c('hair'), hairH = c('hairH'), eye = fl ? '#fff' : '#1a1424';
+  const coat = c('shirt'), coatH = c('coatH'), coatD = c('coatD'), inner = c('inner'), gold = c('acc'), skin = c('skin'), skinD = c('skinD'), hair = c('hair'), hairH = c('hairH'), eye = tint || (fl ? '#fff' : '#1a1424');
   const b = (fr === 1 || fr === 3) ? 1 : 0, l1 = fr === 1 ? 1 : 0, l2 = fr === 3 ? 1 : 0;
   const yb = y - 7 - b, hy = yb - 12; // cintura y parte alta de la cabeza
   if (pose && dir !== 3) dir = 0;
